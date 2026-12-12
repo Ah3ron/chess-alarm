@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -62,9 +63,13 @@ fun BoardTheme.colors(): BoardColors {
     val scheme = MaterialTheme.colorScheme
     return when (this) {
         BoardTheme.MATERIAL_YOU -> {
+            // secondaryContainer sits right next to primaryContainer in most
+            // dynamic palettes, so pair the strong `secondary` tone with its
+            // container variant, picking the order by theme brightness.
+            val dark = scheme.surface.luminance() < 0.5f
             BoardColors(
-                lightSquare = scheme.secondaryContainer,
-                darkSquare = scheme.primaryContainer,
+                lightSquare = if (dark) scheme.secondary else scheme.secondaryContainer,
+                darkSquare = if (dark) scheme.secondaryContainer else scheme.secondary,
                 accent = scheme.tertiary,
                 coordinate = scheme.onSurface.copy(alpha = 0.75f),
                 error = scheme.error,
