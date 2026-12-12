@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - Selecting more than one puzzle per alarm now works: the ring screen received no puzzle count and always asked for a single puzzle.
+- The ringing screen explains how to re-enable the full-screen alarm permission (Android 14+), and tapping the heads-up notification always opens it.
 
 ## [0.2.0] - 2026-12-12
 

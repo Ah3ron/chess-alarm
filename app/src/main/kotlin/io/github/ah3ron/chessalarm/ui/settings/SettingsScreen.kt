@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.ah3ron.chessalarm.R
+import io.github.ah3ron.chessalarm.alarm.AlarmNotification
 import io.github.ah3ron.chessalarm.data.BoardTheme
 import io.github.ah3ron.chessalarm.data.ThemeMode
 import kotlin.math.roundToInt
@@ -62,18 +63,20 @@ fun SettingsScreen(onBack: () -> Unit) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
-    // Refresh the battery-optimization state on resume.
+    // Refresh the battery-optimization and full-screen states on resume.
     var ignoringBatteryOptimizations by remember { mutableStateOf(true) }
+    var canUseFullScreenIntent by remember { mutableStateOf(true) }
 
-    fun refreshBatteryState() {
+    fun refreshSystemState() {
         val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
         ignoringBatteryOptimizations = powerManager.isIgnoringBatteryOptimizations(context.packageName)
+        canUseFullScreenIntent = AlarmNotification.canUseFullScreenIntent(context)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer =
             LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) refreshBatteryState()
+                if (event == Lifecycle.Event.ON_RESUME) refreshSystemState()
             }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -224,6 +227,32 @@ fun SettingsScreen(onBack: () -> Unit) {
                                 ),
                             )
                         }) { Text("Allow exact alarms") }
+                    }
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Full-screen alarm screen", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text =
+                            if (canUseFullScreenIntent) {
+                                "Allowed. The ringing screen opens by itself, even over the lock screen."
+                            } else {
+                                "Not allowed. Incoming alarms show only a notification you have to tap."
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    if (!canUseFullScreenIntent) {
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                    Uri.parse("package:${context.packageName}"),
+                                ),
+                            )
+                        }) { Text("Allow full-screen") }
                     }
                 }
             }

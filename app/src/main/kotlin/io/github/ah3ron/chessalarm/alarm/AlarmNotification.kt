@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import io.github.ah3ron.chessalarm.R
 import io.github.ah3ron.chessalarm.RingActivity
@@ -17,6 +18,18 @@ object AlarmNotification {
     private const val REQUEST_FULL_SCREEN = 3001
     private const val REQUEST_SNOOZE = 3002
     private const val REQUEST_DISMISS = 3003
+
+    /**
+     * Whether launching the ring screen as a full-screen intent is allowed.
+     * Android 14+ gates this behind a user-grantable permission; on older
+     * versions the manifest declaration is enough.
+     */
+    fun canUseFullScreenIntent(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            context.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: true
+        } else {
+            true
+        }
 
     fun createChannel(context: Context) {
         val channel =
@@ -70,6 +83,10 @@ object AlarmNotification {
             .setAutoCancel(false)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setFullScreenIntent(fullScreenPendingIntent, true)
+            // When the full-screen permission is revoked (Android 14+), the
+            // notification falls back to heads-up; tapping it must still open
+            // the ring screen.
+            .setContentIntent(fullScreenPendingIntent)
             .addAction(
                 0,
                 context.getString(R.string.action_snooze),
