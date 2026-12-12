@@ -25,6 +25,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The board preview background and labels span the full board again instead of collapsing into one square.
 - Material You board squares have stronger contrast between light and dark squares.
 - Swiping the ringing notification away brings it right back while the alarm is still ringing.
+- The ringing screen clock and status texts are readable again: they fell back to black content color and vanished against the dark background.
 
 ## [0.2.0] - 2026-12-12
 
