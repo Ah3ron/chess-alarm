@@ -175,11 +175,11 @@ class RingViewModel(
     ) {
         val candidates = currentBoard.legalMoves().filter { it.from == from && it.to == to }
         if (candidates.isEmpty()) {
+            // Invalid move: stay silent — no flash, no message, no penalty.
             _state.update {
                 it.copy(
                     selected = if (deselectOnFail) null else it.selected,
                     legalTargets = emptySet(),
-                    errorSquares = listOf(from, to),
                 )
             }
             return

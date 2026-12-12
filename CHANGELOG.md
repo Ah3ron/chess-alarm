@@ -33,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The ringing screen shows the result of every puzzle under the progress bar: a green check for solved, a red cross for failed, a grey dot for the ones still ahead.
 - Failed puzzles no longer count towards the alarm: new puzzles keep coming until the required number is solved correctly, then the screen closes.
 - Pieces now make a short wooden knock sound when they move (both your moves and the opponent's replies).
+- Invalid moves (a piece cannot legally go there) are silently ignored: no red flash, no message, no penalty.
 
 ## [0.2.0] - 2026-12-12
 
