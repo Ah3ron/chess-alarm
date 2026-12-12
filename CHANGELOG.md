@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - Test alarm: a button in the alarm editor that rings right away with the edited settings (no scheduling, nothing persisted).
+- The alarm always sounds from the built-in loudspeaker, even when headphones are connected.
 
 ## [0.2.0] - 2026-12-12
 

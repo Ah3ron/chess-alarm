@@ -4,6 +4,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.IBinder
 import android.os.PowerManager
@@ -35,6 +38,7 @@ class RingtoneService : Service() {
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var rampJob: Job? = null
+    private var speakerRouter: BuiltInSpeakerRouter? = null
     private var ringing = false
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -125,6 +129,7 @@ class RingtoneService : Service() {
                 }
             }.getOrNull()
         if (ramp) startVolumeRamp(target)
+        speakerRouter = BuiltInSpeakerRouter(getSystemService(AudioManager::class.java)).also { it.attach(player) }
     }
 
     /** Fades the player volume from [RAMP_START_VOLUME] to [target] over ~30 s. */
@@ -199,6 +204,8 @@ class RingtoneService : Service() {
         player = null
         vibrator?.cancel()
         vibrator = null
+        speakerRouter?.detach()
+        speakerRouter = null
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -215,6 +222,8 @@ class RingtoneService : Service() {
             player = null
             vibrator?.cancel()
             vibrator = null
+            speakerRouter?.detach()
+            speakerRouter = null
             wakeLock?.takeIf { it.isHeld }?.release()
             wakeLock = null
         }
@@ -257,4 +266,43 @@ fun Context.sendRingtoneAction(
             .putExtra(RingtoneService.EXTRA_ALARM_ID, alarmId)
             .putExtra(RingtoneService.EXTRA_SNOOZE_MINUTES, snoozeMinutes),
     )
+}
+
+/**
+ * Pins a MediaPlayer's output to the built-in loudspeaker, so the alarm is
+ * heard even when wired or Bluetooth headphones are connected, and keeps it
+ * pinned whenever the set of output devices changes (headphones plugged or
+ * unplugged mid-ring). If the system refuses the routing, playback falls
+ * back to normal alarm routing.
+ */
+private class BuiltInSpeakerRouter(
+    private val audioManager: AudioManager?,
+) : AudioDeviceCallback() {
+    private var player: MediaPlayer? = null
+
+    /** Routes [player] to the speaker and starts tracking device changes. */
+    fun attach(player: MediaPlayer?) {
+        this.player = player
+        route()
+        audioManager?.registerAudioDeviceCallback(this, null)
+    }
+
+    /** Stops tracking device changes and drops the player reference. */
+    fun detach() {
+        audioManager?.unregisterAudioDeviceCallback(this)
+        player = null
+    }
+
+    private fun route() {
+        val speaker =
+            audioManager
+                ?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                ?.firstOrNull {
+                    it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ||
+                        it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER_SAFE
+                }
+        if (speaker != null) {
+            runCatching { player?.setPreferredDevice(speaker) }
+        }
+    }
 }
