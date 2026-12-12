@@ -22,8 +22,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -40,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -153,6 +157,7 @@ fun RingScreen(
                         .fillMaxWidth()
                         .padding(top = 6.dp),
             )
+            PuzzleHistoryRow(results = state.results, total = state.totalPuzzles)
 
             // Middle: the puzzle (or its states), as large as space allows.
             Box(
@@ -304,6 +309,53 @@ private fun FinishedContent(results: List<Boolean>) {
     }
 }
 
+/** Per-puzzle results under the progress bar: green check, red cross, grey pending dot. */
+@Composable
+private fun PuzzleHistoryRow(
+    results: List<Boolean>,
+    total: Int,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(total) { index ->
+            when (results.getOrNull(index)) {
+                true -> {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = SOLVED_TINT,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                false -> {
+                    Icon(
+                        imageVector = Icons.Filled.Cancel,
+                        contentDescription = null,
+                        tint = scheme.error,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+
+                null -> {
+                    Box(
+                        modifier =
+                            Modifier
+                                .padding(horizontal = 4.dp)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(scheme.onSurface.copy(alpha = 0.25f)),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** Soft radial glow behind the clock, pulsing with the ringtone. */
 @Composable
 private fun PulsingGlow(glowAlpha: Float) {
@@ -325,3 +377,6 @@ private fun PulsingGlow(glowAlpha: Float) {
 
 private const val SNOOZE_MINUTES = 10
 private const val AUTO_DISMISS_DELAY_MS = 1_600L
+
+/** Green of a solved-puzzle check; not part of the Material scheme. */
+private val SOLVED_TINT = Color(0xFF4CAF50)
