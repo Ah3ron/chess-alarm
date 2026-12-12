@@ -12,7 +12,7 @@ When the alarm rings, you get a real mate-in-1/2/3 position — solve it (or all
 - **A real chess engine, no dependencies** — move generation, castling, en passant and promotion are implemented from scratch in Kotlin, so the whole app stays small and fast.
 - **Always fires on time** — exact alarms via `AlarmManager.setAlarmClock` with a re-scheduling safety net on boot, time/timezone changes and app updates.
 - **Full-screen ringing experience** — full-screen intent, alarm-category notification, looping classical music and vibration.
-- **Classical music ringtones** — four CC0 piano recordings by Kimiko Ishizaka (Open Goldberg Variations / Open Well-Tempered Clavier).
+- **Classical music ringtones** — eight freely licensed orchestral and piano excerpts: Can-Can, Winter, Morning Mood, Waltz of the Flowers, Nocturne Op.9 No.2, Carmen overture, Requiem and Sunrise.
 - **Modern Material You UI** — Jetpack Compose with dynamic color (Android 12+), theme follow system/light/dark.
 - **Optimized builds** — R8 minification, resource shrinking and a startup baseline profile.
 
@@ -50,6 +50,6 @@ Some vendors (Xiaomi, Huawei, etc.) aggressively kill background apps. For relia
 
 - **Chess puzzles**: [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0 1.0
 - **Chess pieces and boards**: [Vector Chess Pieces by RhosGFX](https://rhosgfx.itch.io/vector-chess-pieces) (George Gloyens), CC0 — five piece sets and the Brown/Green/Blue board images 1.0
-- **Music**: Kimiko Ishizaka — [Open Goldberg Variations](https://opengoldbergvariations.org) & Open Well-Tempered Clavier, CC0 1.0
+- **Music (ringtones)**: "Galop Infernal" (Offenbach, public domain), Vivaldi's Four Seasons "Winter" played by John Harrison (CC BY-SA 4.0), "Morning Mood" (Grieg) by the Musopen Symphony (public domain), "Waltz of the Flowers" (Tchaikovsky) by the United States Air Force Band (public domain), Nocturne Op. 9 No. 2 (Chopin) played by Frank Levy (public domain), "Carmen" Prelude (Bizet) by Musopen (CC0 1.0), "Dies irae" (Verdi) by ICBSA (CC BY-SA 4.0), "Also sprach Zarathustra" opening (R. Strauss) by Kevin MacLeod ([incompetech.com](https://incompetech.com), CC BY 3.0) — all via Wikimedia Commons, trimmed to 45-second excerpts.
 - **Piece sounds**: move, capture and select sounds from [Lichess](https://github.com/lichess-org/lila) (AGPL-3.0).
 - **Code**: MIT — see [LICENSE](LICENSE)

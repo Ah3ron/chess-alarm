@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The ringtone list was replaced with eight freely licensed classical excerpts: Offenbach's Can-Can, Vivaldi's Winter, Grieg's Morning Mood, Tchaikovsky's Waltz of the Flowers, Chopin's Nocturne Op. 9 No. 2, Bizet's Carmen overture, Verdi's Requiem and Strauss's Sunrise.
 - Piece sounds now use the same move, capture and pick-up sounds as Lichess instead of the synthesized knock.
 
 ## [0.2.0] - 2026-12-12

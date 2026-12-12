@@ -4,22 +4,26 @@ import androidx.annotation.RawRes
 import io.github.ah3ron.chessalarm.R
 
 /**
- * Bundled classical ringtones: CC0 piano recordings by Kimiko Ishizaka
- * (Open Goldberg Variations / Open Well-Tempered Clavier).
+ * Bundled classical ringtones: 45-second excerpts of freely licensed
+ * recordings (public domain, CC0, CC BY / CC BY-SA) — see README credits.
  */
 enum class RingtoneCatalog(
     val id: String,
     val title: String,
     @RawRes val resId: Int,
 ) {
-    GOLDBERG_ARIA("goldberg_aria", "Goldberg Aria", R.raw.goldberg_aria),
-    GOLDBERG_VARIATION_1("goldberg_variation_1", "Goldberg Variation 1", R.raw.goldberg_variation_1),
-    GOLDBERG_CANON("goldberg_canon", "Goldberg Canon", R.raw.goldberg_canon),
-    PRELUDE_C_MAJOR("prelude_c_major", "Prelude in C", R.raw.prelude_c_major),
+    CAN_CAN("can_can", "Offenbach - Can Can", R.raw.ringtone_cancan),
+    VIVALDI_WINTER("vivaldi_winter", "Vivaldi - The 4 Seasons 'Winter'", R.raw.ringtone_winter),
+    GRIEG_MORNING("grieg_morning", "Grieg - Morning Mood", R.raw.ringtone_morning),
+    TCHAIKOVSKY_WALTZ("tchaikovsky_waltz", "Tchaikovsky - Waltz of the Flowers", R.raw.ringtone_waltz),
+    CHOPIN_NOCTURNE("chopin_nocturne", "Chopin - Nocturne Op.9 No.2", R.raw.ringtone_nocturne),
+    BIZET_CARMEN("bizet_carmen", "Bizet - Carmen overture", R.raw.ringtone_carmen),
+    VERDI_REQUIEM("verdi_requiem", "Verdi - Requiem", R.raw.ringtone_diesirae),
+    STRAUSS_SUNRISE("strauss_sunrise", "Strauss - Sunrise (Also sprach Zarathustra)", R.raw.ringtone_zarathustra),
     ;
 
     companion object {
-        val default = GOLDBERG_ARIA
+        val default = GRIEG_MORNING
 
         fun byId(id: String): RingtoneCatalog? = entries.firstOrNull { it.id == id }
 
