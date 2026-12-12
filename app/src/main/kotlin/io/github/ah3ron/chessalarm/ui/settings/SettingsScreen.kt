@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,8 +50,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.ah3ron.chessalarm.R
 import io.github.ah3ron.chessalarm.alarm.AlarmNotification
+import io.github.ah3ron.chessalarm.chess.Board
 import io.github.ah3ron.chessalarm.data.BoardTheme
 import io.github.ah3ron.chessalarm.data.ThemeMode
+import io.github.ah3ron.chessalarm.ui.components.ChessBoard
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -160,8 +164,37 @@ fun SettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
             )
+            val previewPieces =
+                remember {
+                    val board = Board.fromFen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1")
+                    List(64) { sq -> board.pieceAt(sq) }
+                }
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    // Live preview: reflects the theme and coordinate settings.
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val previewSide = minOf(maxWidth, 220.dp)
+                        ChessBoard(
+                            pieces = previewPieces,
+                            flipped = false,
+                            selected = null,
+                            lastMove = null,
+                            legalTargets = emptySet(),
+                            errorSquares = emptyList(),
+                            anim = null,
+                            boardTheme = settings.boardTheme,
+                            showCoordinates = settings.showCoordinates,
+                            animationsEnabled = false,
+                            hapticsEnabled = false,
+                            onSquareTap = {},
+                            onPieceDrop = { _, _ -> },
+                            modifier = Modifier.size(previewSide),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text("Board theme", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
