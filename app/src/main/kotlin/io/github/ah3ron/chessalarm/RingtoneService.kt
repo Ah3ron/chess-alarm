@@ -40,6 +40,7 @@ class RingtoneService : Service() {
     private var rampJob: Job? = null
     private var speakerRouter: BuiltInSpeakerRouter? = null
     private var ringing = false
+    private var ringingParams: RingingParams? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -72,6 +73,24 @@ class RingtoneService : Service() {
             ACTION_STOP -> {
                 dismiss(intent.getLongExtra(EXTRA_ALARM_ID, -1L))
             }
+
+            ACTION_NOTIFICATION_DELETED -> {
+                // The user swiped the ringing notification away: bring it
+                // back as long as the alarm is still ringing.
+                ringingParams?.let { params ->
+                    startForeground(
+                        AlarmNotification.RINGING_NOTIFICATION_ID,
+                        AlarmNotification.ringing(
+                            this,
+                            params.alarmId,
+                            params.title,
+                            params.text,
+                            params.difficulty,
+                            params.puzzleCount,
+                        ),
+                    )
+                }
+            }
         }
         return START_NOT_STICKY
     }
@@ -85,6 +104,14 @@ class RingtoneService : Service() {
         difficulty: Int,
         puzzleCount: Int,
     ) {
+        ringingParams =
+            RingingParams(
+                alarmId = alarmId,
+                title = title,
+                text = text,
+                difficulty = difficulty,
+                puzzleCount = puzzleCount,
+            )
         startForeground(
             AlarmNotification.RINGING_NOTIFICATION_ID,
             AlarmNotification.ringing(this, alarmId, title, text, difficulty, puzzleCount),
@@ -201,6 +228,7 @@ class RingtoneService : Service() {
 
     private fun stopRinging() {
         ringing = false
+        ringingParams = null
         rampJob?.cancel()
         rampJob = null
         player?.runCatching { stop() }
@@ -238,6 +266,7 @@ class RingtoneService : Service() {
         const val ACTION_START = "io.github.ah3ron.chessalarm.action.START_RINGING"
         const val ACTION_SNOOZE = "io.github.ah3ron.chessalarm.action.SNOOZE"
         const val ACTION_STOP = "io.github.ah3ron.chessalarm.action.STOP_RINGING"
+        const val ACTION_NOTIFICATION_DELETED = "io.github.ah3ron.chessalarm.action.NOTIFICATION_DELETED"
 
         const val EXTRA_ALARM_ID = "extra_alarm_id"
         const val EXTRA_TITLE = "extra_title"
@@ -310,3 +339,12 @@ private class BuiltInSpeakerRouter(
         }
     }
 }
+
+/** Snapshot of the current ringing session used to restore the notification. */
+private data class RingingParams(
+    val alarmId: Long,
+    val title: String,
+    val text: String,
+    val difficulty: Int,
+    val puzzleCount: Int,
+)

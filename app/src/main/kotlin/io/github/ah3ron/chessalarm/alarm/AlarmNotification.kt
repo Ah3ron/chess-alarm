@@ -18,6 +18,7 @@ object AlarmNotification {
     private const val REQUEST_FULL_SCREEN = 3001
     private const val REQUEST_SNOOZE = 3002
     private const val REQUEST_DISMISS = 3003
+    private const val REQUEST_DELETED = 3004
 
     /**
      * Whether launching the ring screen as a full-screen intent is allowed.
@@ -87,7 +88,11 @@ object AlarmNotification {
             // notification falls back to heads-up; tapping it must still open
             // the ring screen.
             .setContentIntent(fullScreenPendingIntent)
-            .addAction(
+            .setDeleteIntent(
+                // If the user swipes the notification away, the still-ringing
+                // service immediately re-posts it.
+                serviceAction(context, REQUEST_DELETED, RingtoneService.ACTION_NOTIFICATION_DELETED, alarmId),
+            ).addAction(
                 0,
                 context.getString(R.string.action_snooze),
                 serviceAction(context, REQUEST_SNOOZE, RingtoneService.ACTION_SNOOZE, alarmId),
