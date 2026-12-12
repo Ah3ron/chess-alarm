@@ -320,7 +320,9 @@ fun ChessBoard(
                         val topLeft = Offset(col * square, row * square)
                         if (boardImage == null) {
                             drawRect(
-                                color = if ((rank + file) % 2 == 0) colors.lightSquare else colors.darkSquare,
+                                // a1 (rank 0, file 0) is a dark square, so an
+                                // even rank+file sum paints the dark color.
+                                color = if ((rank + file) % 2 == 0) colors.darkSquare else colors.lightSquare,
                                 topLeft = topLeft,
                                 size = Size(square, square),
                             )

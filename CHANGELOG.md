@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Material You board squares have stronger contrast between light and dark squares.
 - Swiping the ringing notification away brings it right back while the alarm is still ringing.
 - The ringing screen clock and status texts are readable again: they fell back to black content color and vanished against the dark background.
+- Built-in board themes (Material You, Classic, Dark) had light and dark squares swapped: a1 was painted light instead of dark.
 
 ## [0.2.0] - 2026-12-12
 
