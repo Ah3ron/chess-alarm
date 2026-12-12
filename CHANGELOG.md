@@ -5,6 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Changed
+
+- Build toolchain: Gradle 9.9.4, Android Gradle Plugin 9.5.3 with built-in Kotlin 2.2.21, compileSdk 37.
+- Dependencies: Room 2.6.1 → 2.8.5, detekt 1.23.7 → 1.23.8.
+- CI actions: checkout 4 → 7, setup-java 4 → 6, gradle/actions 4 → 5, upload-artifact 4 → 7.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
