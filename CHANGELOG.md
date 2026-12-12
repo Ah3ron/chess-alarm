@@ -36,6 +36,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Invalid moves (a piece cannot legally go there) are silently ignored: no red flash, no message, no penalty.
 - A confetti burst rains over the ringing screen when the required puzzles are solved.
 
+### Changed
+
+- Piece sounds now use the same move, capture and pick-up sounds as Lichess instead of the synthesized knock.
+
 ## [0.2.0] - 2026-12-12
 
 ### Added

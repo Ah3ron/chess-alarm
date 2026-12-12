@@ -59,11 +59,11 @@ class RingViewModel(
 
     private val puzzleRepository = ChessAlarmApp.container(application).puzzleRepository
     private val settingsRepository = ChessAlarmApp.container(application).settingsRepository
+    private val moveSound = MoveSoundPlayer(application)
     private val tier = PuzzleTier.fromOrdinal(difficultyOrdinal)
     private val totalPuzzles = puzzleCount.coerceIn(1, MAX_PUZZLES)
 
     private val usedIds = mutableSetOf<String>()
-    private val moveSound = MoveSoundPlayer()
     private var board: Board? = null
     private var expectedMoves: List<String> = emptyList()
     private var expectedIndex = 0
@@ -152,6 +152,7 @@ class RingViewModel(
         currentBoard: Board,
         square: Int,
     ) {
+        moveSound.playSelect()
         val targets =
             currentBoard
                 .legalMoves()
@@ -218,9 +219,13 @@ class RingViewModel(
     }
 
     private fun applyMove(move: Move) {
-        moveSound.play()
         val currentBoard = board ?: return
         val undo = currentBoard.makeMove(move)
+        if (undo.captured != null) {
+            moveSound.playCapture()
+        } else {
+            moveSound.playMove()
+        }
         val anim =
             BoardAnim(
                 seq = ++moveSeq,
