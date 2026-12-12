@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- Immersive fullscreen ring screen: pulsing glow, big clock, puzzle progress — everything on one screen.
+- Alarm volume setting with optional 30-second gradual ramp-up.
+- Board theme setting: Material You, Classic, Dark.
+- Board toggles: coordinates, move animations, haptic feedback.
+
+### Changed
+
+- Board redesign: RhosGFX piece set (CC0) rendered as crisp vector-derived images.
+- Pieces can be moved by dragging as well as tapping; animated moves, captures and error shake.
+- ktlint and detekt wired into the build's `check` task.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added
