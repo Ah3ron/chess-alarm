@@ -36,7 +36,7 @@ class BoardTest {
         val board = Board.fromFen(kiwipeteFen)
         board.makeMove(board.findUciMove("e1f1")!!)
         // Only the rights field changes; white loses both, black keeps both.
-        assertEquals("kq", board.toFen().split(" ")[3])
+        assertEquals("kq", board.toFen().split(" ")[2])
     }
 
     @Test
