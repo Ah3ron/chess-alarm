@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -44,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.ah3ron.chessalarm.R
+import io.github.ah3ron.chessalarm.alarm.TestAlarm
 import io.github.ah3ron.chessalarm.chess.PuzzleTier
 import io.github.ah3ron.chessalarm.data.RingtoneCatalog
 
@@ -186,6 +189,30 @@ fun EditAlarmScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+            OutlinedButton(
+                onClick = {
+                    val current = draft ?: return@OutlinedButton
+                    TestAlarm.start(
+                        context = context,
+                        title = context.getString(R.string.test_alarm_title),
+                        text =
+                            context.resources.getQuantityString(
+                                R.plurals.ringing_text,
+                                current.puzzleCount,
+                                current.puzzleCount,
+                            ),
+                        ringtoneId = current.ringtoneId,
+                        vibrate = current.vibrate,
+                        difficulty = current.difficulty,
+                        puzzleCount = current.puzzleCount,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Outlined.PlayArrow, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Test alarm")
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
