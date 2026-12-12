@@ -32,7 +32,12 @@ class PuzzleAssetTest {
         for (line in lines) {
             val fields = line.split('|')
             assertEquals("Line must have 6 fields: $line", 6, fields.size)
-            val (id, fenField, movesField, ratingField, tierField, mateField) = fields
+            val id = fields[0]
+            val fenField = fields[1]
+            val movesField = fields[2]
+            val ratingField = fields[3]
+            val tierField = fields[4]
+            val mateField = fields[5]
             assertTrue("Puzzle id must not be blank", id.isNotBlank())
 
             val mateIn = mateField.toInt()
