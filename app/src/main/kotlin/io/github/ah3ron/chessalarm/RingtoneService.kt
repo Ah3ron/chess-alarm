@@ -13,9 +13,17 @@ import android.os.VibratorManager
 import androidx.core.app.ServiceCompat
 import io.github.ah3ron.chessalarm.alarm.AlarmNotification
 import io.github.ah3ron.chessalarm.data.RingtoneCatalog
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.TimeUnit
+import kotlin.math.min
 
 /**
  * Foreground service that owns a ringing session: plays the ringtone in a
@@ -23,33 +31,52 @@ import java.util.concurrent.TimeUnit
  * Dismiss and snooze both arrive here as start-service actions.
  */
 class RingtoneService : Service() {
-
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var rampJob: Job? = null
     private var ringing = false
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         when (intent?.action) {
-            ACTION_START -> startRinging(
-                alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L),
-                title = intent.getStringExtra(EXTRA_TITLE) ?: getString(R.string.app_name),
-                text = intent.getStringExtra(EXTRA_TEXT) ?: "",
-                ringtoneId = intent.getStringExtra(EXTRA_RINGTONE_ID).orEmpty(),
-                vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true),
-            )
-            ACTION_SNOOZE -> snooze(
-                intent.getLongExtra(EXTRA_ALARM_ID, -1L),
-                intent.getIntExtra(EXTRA_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES),
-            )
-            ACTION_STOP -> dismiss(intent.getLongExtra(EXTRA_ALARM_ID, -1L))
+            ACTION_START -> {
+                startRinging(
+                    alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L),
+                    title = intent.getStringExtra(EXTRA_TITLE) ?: getString(R.string.app_name),
+                    text = intent.getStringExtra(EXTRA_TEXT) ?: "",
+                    ringtoneId = intent.getStringExtra(EXTRA_RINGTONE_ID).orEmpty(),
+                    vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true),
+                )
+            }
+
+            ACTION_SNOOZE -> {
+                snooze(
+                    intent.getLongExtra(EXTRA_ALARM_ID, -1L),
+                    intent.getIntExtra(EXTRA_SNOOZE_MINUTES, DEFAULT_SNOOZE_MINUTES),
+                )
+            }
+
+            ACTION_STOP -> {
+                dismiss(intent.getLongExtra(EXTRA_ALARM_ID, -1L))
+            }
         }
         return START_NOT_STICKY
     }
 
-    private fun startRinging(alarmId: Long, title: String, text: String, ringtoneId: String, vibrate: Boolean) {
+    private fun startRinging(
+        alarmId: Long,
+        title: String,
+        text: String,
+        ringtoneId: String,
+        vibrate: Boolean,
+    ) {
         startForeground(
             AlarmNotification.RINGING_NOTIFICATION_ID,
             AlarmNotification.ringing(this, alarmId, title, text),
@@ -57,32 +84,62 @@ class RingtoneService : Service() {
         if (ringing) return
         ringing = true
 
-        wakeLock = getSystemService(PowerManager::class.java)
-            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
-            ?.apply { acquire(TimeUnit.MINUTES.toMillis(5)) }
+        wakeLock =
+            getSystemService(PowerManager::class.java)
+                ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+                ?.apply { acquire(TimeUnit.MINUTES.toMillis(5)) }
 
         startSound(ringtoneId)
         if (vibrate) startVibration()
     }
 
     private fun startSound(ringtoneId: String) {
-        val resId = RingtoneCatalog.byIdOrDefault(ringtoneId).resId
-        player = runCatching {
-            MediaPlayer().apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build(),
-                )
-                resources.openRawResourceFd(resId).use { afd ->
-                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                }
-                isLooping = true
-                prepare()
-                start()
+        val settings =
+            runBlocking(Dispatchers.IO) {
+                ChessAlarmApp
+                    .container(this@RingtoneService)
+                    .settingsRepository.settings
+                    .first()
             }
-        }.getOrNull()
+        val target = settings.alarmVolume.coerceIn(0f, 1f)
+        val ramp = settings.volumeRamp
+        val resId = RingtoneCatalog.byIdOrDefault(ringtoneId).resId
+        player =
+            runCatching {
+                MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes
+                            .Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build(),
+                    )
+                    resources.openRawResourceFd(resId).use { afd ->
+                        setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    }
+                    isLooping = true
+                    val startVolume = if (ramp) RAMP_START_VOLUME else target
+                    setVolume(startVolume, startVolume)
+                    prepare()
+                    start()
+                }
+            }.getOrNull()
+        if (ramp) startVolumeRamp(target)
+    }
+
+    /** Fades the player volume from [RAMP_START_VOLUME] to [target] over ~30 s. */
+    private fun startVolumeRamp(target: Float) {
+        rampJob =
+            serviceScope.launch {
+                val step = target / (RAMP_SECONDS * RAMP_STEPS_PER_SECOND)
+                var volume = RAMP_START_VOLUME
+                while (volume < target) {
+                    delay(RAMP_STEP_INTERVAL_MS)
+                    if (!ringing) return@launch
+                    volume = min(target, volume + step)
+                    player?.setVolume(volume, volume)
+                }
+            }
     }
 
     private fun startVibration() {
@@ -94,7 +151,10 @@ class RingtoneService : Service() {
         vib.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 800, 600), 0))
     }
 
-    private fun snooze(alarmId: Long, minutes: Int) {
+    private fun snooze(
+        alarmId: Long,
+        minutes: Int,
+    ) {
         if (alarmId <= 0L || !ringing) {
             stopRinging()
             return
@@ -132,6 +192,8 @@ class RingtoneService : Service() {
 
     private fun stopRinging() {
         ringing = false
+        rampJob?.cancel()
+        rampJob = null
         player?.runCatching { stop() }
         player?.release()
         player = null
@@ -144,8 +206,11 @@ class RingtoneService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         if (ringing) {
             // Killed by the system mid-ring: release everything cleanly.
+            rampJob?.cancel()
+            rampJob = null
             player?.release()
             player = null
             vibrator?.cancel()
@@ -173,11 +238,19 @@ class RingtoneService : Service() {
         const val DEFAULT_SNOOZE_MINUTES = 10
 
         private const val WAKE_LOCK_TAG = "chessalarm:ring"
+        private const val RAMP_START_VOLUME = 0.02f
+        private const val RAMP_SECONDS = 30
+        private const val RAMP_STEPS_PER_SECOND = 2
+        private const val RAMP_STEP_INTERVAL_MS = 500L
     }
 }
 
 /** Convenience helper so activities can send actions without building intents twice. */
-fun Context.sendRingtoneAction(action: String, alarmId: Long, snoozeMinutes: Int = 0) {
+fun Context.sendRingtoneAction(
+    action: String,
+    alarmId: Long,
+    snoozeMinutes: Int = 0,
+) {
     startService(
         Intent(this, RingtoneService::class.java)
             .setAction(action)

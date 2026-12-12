@@ -1,6 +1,16 @@
 package io.github.ah3ron.chessalarm.ui.ring
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,8 +21,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
@@ -30,8 +38,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ah3ron.chessalarm.ui.components.ChessBoard
 import kotlinx.coroutines.delay
@@ -39,7 +51,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Full-screen ringing UI: clock, progress, the board, snooze/dismiss. */
+/**
+ * Full-screen ringing UI shown over the lock screen: a giant pulsing clock on
+ * top, the current puzzle board in the middle and snooze/dismiss at the
+ * bottom. Everything fits one screen, system bars are hidden by the activity.
+ */
 @Composable
 fun RingScreen(
     viewModel: RingViewModel,
@@ -47,6 +63,7 @@ fun RingScreen(
     onSnooze: (minutes: Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -55,119 +72,203 @@ fun RingScreen(
             nowMs = System.currentTimeMillis()
         }
     }
-    val timeText = remember(nowMs) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMs)) }
+    val timeText =
+        remember(nowMs) {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMs))
+        }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+    // Entrance: fade in with a gentle zoom.
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
+    }
+
+    // Pulsing glow in the background, echoing the ringtone.
+    val pulse = rememberInfiniteTransition(label = "pulse")
+    val glow by pulse.animateFloat(
+        initialValue = 0.10f,
+        targetValue = 0.34f,
+        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Reverse),
+        label = "glow",
+    )
+
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(scheme.background),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        PulsingGlow(glowAlpha = glow)
+
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = entrance.value
+                        val scale = 0.96f + 0.04f * entrance.value
+                        scaleX = scale
+                        scaleY = scale
+                    }.statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = timeText,
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Bold,
+                style =
+                    MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 72.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
             )
             Text(
                 text = "Chess Alarm",
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
-                text = if (state.solvedAll) "All puzzles solved" else "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}",
+                text =
+                    if (state.solvedAll) {
+                        "All puzzles solved"
+                    } else {
+                        "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}"
+                    },
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
             )
             LinearProgressIndicator(
                 progress = {
                     if (state.solvedAll) 1f else state.puzzleIndex / state.totalPuzzles.toFloat()
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
             )
-        }
 
-        if (!state.loaded) {
-            CircularProgressIndicator()
-        } else if (state.solvedAll) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            // Middle: the puzzle (or its states), as large as space allows.
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(96.dp),
-                )
-                Text(
-                    text = "Solved! You can dismiss the alarm.",
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-            }
-        } else {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(state.heading, style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    state.subheading,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = when {
-                        state.errorSquares.isNotEmpty() -> "Not that move — try again"
-                        state.replyPending -> "Hold on…"
-                        else -> "Tap a piece, then its destination"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (state.errorSquares.isNotEmpty()) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                )
-            }
-            ChessBoard(
-                pieces = state.pieces,
-                flipped = state.flipped,
-                selected = state.selected,
-                lastMove = state.lastMove,
-                errorSquares = state.errorSquares,
-                onSquareTap = viewModel::onSquareTap,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp),
-            )
-        }
+                when {
+                    !state.loaded -> {
+                        CircularProgressIndicator()
+                    }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            OutlinedButton(
-                onClick = { onSnooze(SNOOZE_MINUTES) },
-                modifier = Modifier.weight(1f),
-            ) {
-                Text("Snooze $SNOOZE_MINUTES min")
+                    state.solvedAll -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = null,
+                                tint = scheme.primary,
+                                modifier = Modifier.size(96.dp),
+                            )
+                            Text(
+                                text = "Solved! You can dismiss the alarm.",
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                        }
+                    }
+
+                    else -> {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(state.heading, style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                state.subheading,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text =
+                                    when {
+                                        state.errorSquares.isNotEmpty() -> "Not that move — try again"
+                                        state.replyPending -> "Hold on…"
+                                        else -> "Tap a piece, then its destination"
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color =
+                                    if (state.errorSquares.isNotEmpty()) {
+                                        scheme.error
+                                    } else {
+                                        scheme.onSurfaceVariant
+                                    },
+                            )
+                            ChessBoard(
+                                pieces = state.pieces,
+                                flipped = state.flipped,
+                                selected = state.selected,
+                                lastMove = state.lastMove,
+                                legalTargets = state.legalTargets,
+                                errorSquares = state.errorSquares,
+                                anim = state.anim,
+                                boardTheme = settings.boardTheme,
+                                showCoordinates = settings.showCoordinates,
+                                animationsEnabled = settings.animationsEnabled,
+                                hapticsEnabled = settings.hapticsEnabled,
+                                onSquareTap = viewModel::onSquareTap,
+                                onPieceDrop = viewModel::onPieceDrop,
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 10.dp),
+                            )
+                        }
+                    }
+                }
             }
-            Button(
-                onClick = onDismiss,
-                enabled = state.solvedAll,
-                modifier = Modifier.weight(1f),
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(if (state.solvedAll) "Dismiss" else "Solve to dismiss")
+                OutlinedButton(
+                    onClick = { onSnooze(SNOOZE_MINUTES) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Snooze $SNOOZE_MINUTES min")
+                }
+                Button(
+                    onClick = onDismiss,
+                    enabled = state.solvedAll,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(if (state.solvedAll) "Dismiss" else "Solve to dismiss")
+                }
             }
         }
+    }
+}
+
+/** Soft radial glow behind the clock, pulsing with the ringtone. */
+@Composable
+private fun PulsingGlow(glowAlpha: Float) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            modifier =
+                Modifier
+                    .size(420.dp)
+                    .graphicsLayer { alpha = glowAlpha }
+                    .background(
+                        Brush.radialGradient(
+                            colors = listOf(scheme.primary.copy(alpha = 0.55f), Color.Transparent),
+                        ),
+                    ),
+        )
     }
 }
 

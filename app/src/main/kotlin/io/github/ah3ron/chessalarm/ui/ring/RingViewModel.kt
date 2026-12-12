@@ -13,12 +13,18 @@ import io.github.ah3ron.chessalarm.chess.PieceType
 import io.github.ah3ron.chessalarm.chess.Puzzle
 import io.github.ah3ron.chessalarm.chess.PuzzleTier
 import io.github.ah3ron.chessalarm.chess.Side
+import io.github.ah3ron.chessalarm.chess.Squares
+import io.github.ah3ron.chessalarm.data.AppSettings
+import io.github.ah3ron.chessalarm.ui.components.BoardAnim
+import io.github.ah3ron.chessalarm.ui.components.CapturedPiece
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -33,14 +39,15 @@ class RingViewModel(
     difficultyOrdinal: Int,
     puzzleCount: Int,
 ) : AndroidViewModel(application) {
-
     data class UiState(
         val loaded: Boolean = false,
         val pieces: List<Piece?> = List(64) { null },
         val flipped: Boolean = false,
         val selected: Int? = null,
         val lastMove: Move? = null,
+        val legalTargets: Set<Int> = emptySet(),
         val errorSquares: List<Int> = emptyList(),
+        val anim: BoardAnim? = null,
         val puzzleIndex: Int = 0,
         val totalPuzzles: Int = 1,
         val heading: String = "",
@@ -50,6 +57,7 @@ class RingViewModel(
     )
 
     private val puzzleRepository = ChessAlarmApp.container(application).puzzleRepository
+    private val settingsRepository = ChessAlarmApp.container(application).settingsRepository
     private val tier = PuzzleTier.fromOrdinal(difficultyOrdinal)
     private val totalPuzzles = puzzleCount.coerceIn(1, MAX_PUZZLES)
 
@@ -58,16 +66,22 @@ class RingViewModel(
     private var board: Board? = null
     private var expectedMoves: List<String> = emptyList()
     private var expectedIndex = 0
+    private var moveSeq = 0L
     private var transitionJob: Job? = null
 
     private val _state = MutableStateFlow(UiState(totalPuzzles = totalPuzzles))
     val state: StateFlow<UiState> = _state.asStateFlow()
 
+    val settings: StateFlow<AppSettings> =
+        settingsRepository.settings
+            .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
+
     init {
         viewModelScope.launch(Dispatchers.Default) {
             val used = mutableSetOf<String>()
-            puzzles = (0 until totalPuzzles)
-                .mapNotNull { puzzleRepository.randomPuzzle(tier, used).also { it?.let { p -> used.add(p.id) } } }
+            puzzles =
+                (0 until totalPuzzles)
+                    .mapNotNull { puzzleRepository.randomPuzzle(tier, used).also { it?.let { p -> used.add(p.id) } } }
             if (puzzles.isEmpty()) {
                 // Asset missing or empty: never trap the user in the alarm.
                 _state.update { it.copy(loaded = true, solvedAll = true, heading = "Ready") }
@@ -77,47 +91,114 @@ class RingViewModel(
         }
     }
 
-    fun onSquareTap(square: Int) {
+    /** Tap on a square: selects a piece or attempts a move from the current selection. */
+    fun onSquareTap(square: Int) = handleInput(square, forcedFrom = null)
+
+    /** Drag & drop release: [from] is the picked piece, [to] the drop square. */
+    fun onPieceDrop(
+        from: Int,
+        to: Int,
+    ) = handleInput(to, forcedFrom = from)
+
+    private fun handleInput(
+        square: Int,
+        forcedFrom: Int?,
+    ) {
         val currentBoard = board ?: return
         val state = _state.value
         if (!state.loaded || state.solvedAll || state.replyPending) return
         if (expectedIndex % 2 != 0) return // engine is about to reply
 
-        val selected = state.selected
-        if (selected == null) {
-            val piece = currentBoard.pieceAt(square)
-            if (piece != null && piece.side == currentBoard.sideToMove) {
-                _state.update { it.copy(selected = square, errorSquares = emptyList()) }
+        if (forcedFrom != null) {
+            val dragged = currentBoard.pieceAt(forcedFrom)
+            if (dragged == null || dragged.side != currentBoard.sideToMove) return
+            if (square == forcedFrom) {
+                selectSquare(currentBoard, forcedFrom)
+                return
             }
-            return
-        }
-        if (square == selected) {
-            _state.update { it.copy(selected = null) }
+            attemptMove(currentBoard, forcedFrom, square, deselectOnFail = false)
             return
         }
 
-        val candidates = currentBoard.legalMoves().filter { it.from == selected && it.to == square }
+        val selected = state.selected
+        if (selected == null || selected == square) {
+            val piece = currentBoard.pieceAt(square)
+            if (piece != null && piece.side == currentBoard.sideToMove && square != selected) {
+                selectSquare(currentBoard, square)
+            } else if (selected == square) {
+                _state.update { it.copy(selected = null, legalTargets = emptySet()) }
+            }
+            return
+        }
+        // Tapping another own piece re-selects it instead of failing.
+        val target = currentBoard.pieceAt(square)
+        if (target != null && target.side == currentBoard.sideToMove) {
+            selectSquare(currentBoard, square)
+            return
+        }
+        attemptMove(currentBoard, selected, square, deselectOnFail = true)
+    }
+
+    private fun selectSquare(
+        currentBoard: Board,
+        square: Int,
+    ) {
+        val targets =
+            currentBoard
+                .legalMoves()
+                .filter { it.from == square }
+                .map { it.to }
+                .toSet()
+        _state.update {
+            it.copy(
+                selected = square,
+                legalTargets = targets,
+                errorSquares = emptyList(),
+            )
+        }
+    }
+
+    private fun attemptMove(
+        currentBoard: Board,
+        from: Int,
+        to: Int,
+        deselectOnFail: Boolean,
+    ) {
+        val candidates = currentBoard.legalMoves().filter { it.from == from && it.to == to }
         if (candidates.isEmpty()) {
-            _state.update { it.copy(selected = null, errorSquares = listOf(selected, square)) }
+            _state.update {
+                it.copy(
+                    selected = if (deselectOnFail) null else it.selected,
+                    legalTargets = emptySet(),
+                    errorSquares = listOf(from, to),
+                )
+            }
             return
         }
 
         val expectedUci = expectedMoves[expectedIndex]
         val expectedPromotion = if (expectedUci.length == 5) PieceType.fromLetter(expectedUci[4]) else null
-        val chosen = if (expectedPromotion != null) {
-            candidates.firstOrNull { it.promotion == expectedPromotion }
-        } else {
-            candidates.firstOrNull { it.promotion == null }
-        }
+        val chosen =
+            if (expectedPromotion != null) {
+                candidates.firstOrNull { it.promotion == expectedPromotion }
+            } else {
+                candidates.firstOrNull { it.promotion == null }
+            }
         if (chosen == null || chosen.uci() != expectedUci) {
-            _state.update { it.copy(selected = null, errorSquares = listOf(selected, square)) }
+            _state.update {
+                it.copy(
+                    selected = if (deselectOnFail) null else it.selected,
+                    legalTargets = emptySet(),
+                    errorSquares = listOf(from, to),
+                )
+            }
             return
         }
 
         applyMove(chosen)
+        _state.update { it.copy(selected = null, legalTargets = emptySet(), errorSquares = emptyList()) }
         expectedIndex++
         if (expectedIndex >= expectedMoves.size) {
-            _state.update { it.copy(selected = null, errorSquares = emptyList()) }
             advanceAfterSolved()
         } else {
             scheduleEngineReply()
@@ -126,39 +207,58 @@ class RingViewModel(
 
     private fun applyMove(move: Move) {
         val currentBoard = board ?: return
-        currentBoard.makeMove(move)
+        val undo = currentBoard.makeMove(move)
+        val anim =
+            BoardAnim(
+                seq = ++moveSeq,
+                move = move,
+                captured = undo.captured?.let { CapturedPiece(undo.capturedSquare, it) },
+                rook = castleRookMove(move),
+            )
         _state.update {
             it.copy(
                 pieces = List(64) { sq -> currentBoard.pieceAt(sq) },
                 lastMove = move,
-                selected = null,
+                anim = anim,
             )
         }
     }
 
+    /** Rook relocation of a castling move, so the board can animate it too. */
+    private fun castleRookMove(move: Move): Move? {
+        if (!move.isCastle) return null
+        val rank = Squares.rank(move.from)
+        val kingToG = Squares.file(move.to) == 6
+        val rookFrom = Squares.of(if (kingToG) 7 else 0, rank)
+        val rookTo = Squares.of(if (kingToG) 5 else 3, rank)
+        return Move(from = rookFrom, to = rookTo)
+    }
+
     private fun scheduleEngineReply() {
         _state.update { it.copy(replyPending = true) }
-        transitionJob = viewModelScope.launch(Dispatchers.Default) {
-            delay(REPLY_DELAY_MS)
-            val currentBoard = board ?: return@launch
-            val replyUci = expectedMoves.getOrNull(expectedIndex) ?: return@launch
-            val reply = currentBoard.findUciMove(replyUci) ?: return@launch
-            expectedIndex++
-            applyMove(reply)
-            _state.update { it.copy(replyPending = false) }
-        }
+        transitionJob =
+            viewModelScope.launch(Dispatchers.Default) {
+                delay(REPLY_DELAY_MS)
+                val currentBoard = board ?: return@launch
+                val replyUci = expectedMoves.getOrNull(expectedIndex) ?: return@launch
+                val reply = currentBoard.findUciMove(replyUci) ?: return@launch
+                expectedIndex++
+                applyMove(reply)
+                _state.update { it.copy(replyPending = false) }
+            }
     }
 
     private fun advanceAfterSolved() {
         _state.update { it.copy(replyPending = true) }
-        transitionJob = viewModelScope.launch(Dispatchers.Default) {
-            delay(SOLVED_DELAY_MS)
-            if (puzzleIndex + 1 >= puzzles.size) {
-                _state.update { it.copy(replyPending = false, solvedAll = true) }
-            } else {
-                startPuzzle(puzzleIndex + 1)
+        transitionJob =
+            viewModelScope.launch(Dispatchers.Default) {
+                delay(SOLVED_DELAY_MS)
+                if (puzzleIndex + 1 >= puzzles.size) {
+                    _state.update { it.copy(replyPending = false, solvedAll = true) }
+                } else {
+                    startPuzzle(puzzleIndex + 1)
+                }
             }
-        }
     }
 
     private fun startPuzzle(index: Int) {
@@ -173,6 +273,7 @@ class RingViewModel(
         board = freshBoard
         expectedMoves = puzzle.solution.drop(1).map { it.uci() }
         expectedIndex = 0
+        moveSeq++
 
         val sideName = if (freshBoard.sideToMove == Side.WHITE) "White" else "Black"
         _state.update {
@@ -182,7 +283,9 @@ class RingViewModel(
                 flipped = freshBoard.sideToMove == Side.BLACK,
                 selected = null,
                 lastMove = null,
+                legalTargets = emptySet(),
                 errorSquares = emptyList(),
+                anim = null,
                 puzzleIndex = index,
                 replyPending = false,
                 heading = "$sideName to move",
@@ -205,10 +308,11 @@ class RingViewModel(
             application: Application,
             difficultyOrdinal: Int,
             puzzleCount: Int,
-        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                RingViewModel(application, difficultyOrdinal, puzzleCount) as T
-        }
+        ): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    RingViewModel(application, difficultyOrdinal, puzzleCount) as T
+            }
     }
 }

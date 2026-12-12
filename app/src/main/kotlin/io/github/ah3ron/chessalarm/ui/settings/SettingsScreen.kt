@@ -25,15 +25,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -43,28 +47,34 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.ah3ron.chessalarm.R
+import io.github.ah3ron.chessalarm.data.BoardTheme
 import io.github.ah3ron.chessalarm.data.ThemeMode
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val viewModel: SettingsViewModel = viewModel(
-        factory = SettingsViewModel.factory(context.applicationContext as android.app.Application),
-    )
+    val viewModel: SettingsViewModel =
+        viewModel(
+            factory = SettingsViewModel.factory(context.applicationContext as android.app.Application),
+        )
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
 
     // Refresh the battery-optimization state on resume.
     var ignoringBatteryOptimizations by remember { mutableStateOf(true) }
+
     fun refreshBatteryState() {
         val powerManager = context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager
         ignoringBatteryOptimizations = powerManager.isIgnoringBatteryOptimizations(context.packageName)
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) refreshBatteryState()
-        }
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) refreshBatteryState()
+            }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -82,11 +92,12 @@ fun SettingsScreen(onBack: () -> Unit) {
         },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // ---- Theme ----
@@ -103,6 +114,90 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
+            // ---- Sound ----
+            Text("Sound", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Alarm volume", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Affects the alarm ringtone only.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    var volume by remember(settings.alarmVolume) {
+                        mutableFloatStateOf(settings.alarmVolume)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Slider(
+                            value = volume,
+                            onValueChange = { volume = it },
+                            onValueChangeFinished = { viewModel.setAlarmVolume(volume) },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp),
+                        )
+                        Text("${(volume * 100).roundToInt()}%")
+                    }
+                    SettingSwitchRow(
+                        title = "Gradual volume",
+                        subtitle = "Fade the ringtone in over 30 seconds.",
+                        checked = settings.volumeRamp,
+                        onCheckedChange = viewModel::setVolumeRamp,
+                    )
+                }
+            }
+
+            // ---- Chess board ----
+            Text(
+                "Chess board",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Board theme", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        BoardTheme.entries.forEachIndexed { index, theme ->
+                            SegmentedButton(
+                                selected = settings.boardTheme == theme,
+                                onClick = { viewModel.setBoardTheme(theme) },
+                                shape =
+                                    SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = BoardTheme.entries.size,
+                                    ),
+                            ) {
+                                Text(theme.label)
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SettingSwitchRow(
+                        title = "Coordinates",
+                        subtitle = "Show file letters and rank numbers on the edge.",
+                        checked = settings.showCoordinates,
+                        onCheckedChange = viewModel::setShowCoordinates,
+                    )
+                    SettingSwitchRow(
+                        title = "Animations",
+                        subtitle = "Slide pieces between squares and shake on mistakes.",
+                        checked = settings.animationsEnabled,
+                        onCheckedChange = viewModel::setAnimationsEnabled,
+                    )
+                    SettingSwitchRow(
+                        title = "Haptic feedback",
+                        subtitle = "Vibrate when picking up and dropping pieces.",
+                        checked = settings.hapticsEnabled,
+                        onCheckedChange = viewModel::setHapticsEnabled,
+                    )
+                }
+            }
+
             // ---- Reliability ----
             Text("Reliability", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
 
@@ -112,11 +207,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Text("Exact alarms", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (exactGranted) {
-                            "Allowed. Alarms will ring exactly at the set time."
-                        } else {
-                            "Not allowed. Alarms may be delayed by a few minutes."
-                        },
+                        text =
+                            if (exactGranted) {
+                                "Allowed. Alarms will ring exactly at the set time."
+                            } else {
+                                "Not allowed. Alarms may be delayed by a few minutes."
+                            },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (!exactGranted) {
@@ -137,11 +233,12 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Text("Battery optimization", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = if (ignoringBatteryOptimizations) {
-                            "Unrestricted. The app can fire alarms in the background."
-                        } else {
-                            "Optimized. Some aggressive battery savers may delay alarms."
-                        },
+                        text =
+                            if (ignoringBatteryOptimizations) {
+                                "Unrestricted. The app can fire alarms in the background."
+                            } else {
+                                "Optimized. Some aggressive battery savers may delay alarms."
+                            },
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (!ignoringBatteryOptimizations) {
@@ -164,13 +261,42 @@ fun SettingsScreen(onBack: () -> Unit) {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Credits\n" +
-                            "• Chess puzzles: Lichess puzzle database (CC0)\n" +
-                            "• Music: Kimiko Ishizaka — Open Goldberg Variations & Open Well-Tempered Clavier (CC0)",
+                        text =
+                            "Credits\n" +
+                                "• Chess puzzles: Lichess puzzle database (CC0)\n" +
+                                "• Piece set: RhosGFX (CC0)\n" +
+                                "• Music: Kimiko Ishizaka — Open Goldberg Variations " +
+                                "& Open Well-Tempered Clavier (CC0)",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
