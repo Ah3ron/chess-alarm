@@ -9,7 +9,7 @@ plugins {
 
 // Release metadata is injected by CI (release workflow) with sane fallbacks.
 val appVersionCode: Int = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
-val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: "0.2.0"
+val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: "0.3.0"
 
 android {
     namespace = "io.github.ah3ron.chessalarm"

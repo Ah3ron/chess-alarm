@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
 ### Added
 
 - Five chess piece sets (Classic, Outline, Wood, Wood outline, Flat) and three board pictures (Brown, Green, Blue) from RhosGFX, with pickers in Settings → Chess board.
