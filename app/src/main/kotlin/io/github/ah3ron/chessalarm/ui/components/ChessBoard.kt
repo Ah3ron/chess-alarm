@@ -66,7 +66,7 @@ fun BoardTheme.colors(): BoardColors {
                 lightSquare = scheme.secondaryContainer,
                 darkSquare = scheme.primaryContainer,
                 accent = scheme.tertiary,
-                coordinate = scheme.onSurface.copy(alpha = 0.45f),
+                coordinate = scheme.onSurface.copy(alpha = 0.75f),
                 error = scheme.error,
             )
         }
@@ -76,7 +76,7 @@ fun BoardTheme.colors(): BoardColors {
                 lightSquare = Color(0xFFF0D9B5),
                 darkSquare = Color(0xFFB58863),
                 accent = Color(0xFF628150),
-                coordinate = Color(0xFF5D4E42).copy(alpha = 0.75f),
+                coordinate = Color(0xFF5D4E42).copy(alpha = 0.95f),
                 error = Color(0xFFCC3311),
             )
         }
@@ -86,7 +86,7 @@ fun BoardTheme.colors(): BoardColors {
                 lightSquare = Color(0xFF6B7280),
                 darkSquare = Color(0xFF374151),
                 accent = Color(0xFF93C5FD),
-                coordinate = Color(0xFFE5E7EB).copy(alpha = 0.5f),
+                coordinate = Color(0xFFE5E7EB).copy(alpha = 0.85f),
                 error = Color(0xFFEF4444),
             )
         }

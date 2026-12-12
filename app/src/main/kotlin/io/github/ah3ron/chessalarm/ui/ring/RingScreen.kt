@@ -11,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -127,7 +128,7 @@ fun RingScreen(
             Text(
                 text = "Chess Alarm",
                 style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurfaceVariant,
+                color = scheme.onSurface.copy(alpha = 0.8f),
             )
             Spacer(Modifier.height(12.dp))
             Text(
@@ -138,7 +139,7 @@ fun RingScreen(
                         "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}"
                     },
                 style = MaterialTheme.typography.labelMedium,
-                color = scheme.onSurfaceVariant,
+                color = scheme.onSurface.copy(alpha = 0.9f),
             )
             LinearProgressIndicator(
                 progress = {
@@ -182,50 +183,63 @@ fun RingScreen(
                     }
 
                     else -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(state.heading, style = MaterialTheme.typography.headlineSmall)
-                            Text(
-                                state.subheading,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = scheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text =
-                                    when {
-                                        state.errorSquares.isNotEmpty() -> "Not that move — try again"
-                                        state.replyPending -> "Hold on…"
-                                        else -> "Tap a piece, then its destination"
-                                    },
-                                style = MaterialTheme.typography.bodySmall,
-                                color =
-                                    if (state.errorSquares.isNotEmpty()) {
-                                        scheme.error
-                                    } else {
-                                        scheme.onSurfaceVariant
-                                    },
-                            )
-                            ChessBoard(
-                                pieces = state.pieces,
-                                flipped = state.flipped,
-                                selected = state.selected,
-                                lastMove = state.lastMove,
-                                legalTargets = state.legalTargets,
-                                errorSquares = state.errorSquares,
-                                anim = state.anim,
-                                boardTheme = settings.boardTheme,
-                                showCoordinates = settings.showCoordinates,
-                                animationsEnabled = settings.animationsEnabled,
-                                hapticsEnabled = settings.hapticsEnabled,
-                                onSquareTap = viewModel::onSquareTap,
-                                onPieceDrop = viewModel::onPieceDrop,
+                        // Texts stay on top; the board gets all remaining space
+                        // and shrinks to min(width, height) so it never
+                        // overflows on short screens.
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(state.heading, style = MaterialTheme.typography.headlineSmall)
+                                Text(
+                                    state.subheading,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = scheme.onSurface.copy(alpha = 0.9f),
+                                )
+                                Text(
+                                    text =
+                                        when {
+                                            state.errorSquares.isNotEmpty() -> "Not that move — try again"
+                                            state.replyPending -> "Hold on…"
+                                            else -> "Tap a piece, then its destination"
+                                        },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color =
+                                        if (state.errorSquares.isNotEmpty()) {
+                                            scheme.error
+                                        } else {
+                                            scheme.onSurface.copy(alpha = 0.9f)
+                                        },
+                                )
+                            }
+                            BoxWithConstraints(
                                 modifier =
                                     Modifier
                                         .fillMaxWidth()
+                                        .weight(1f)
                                         .padding(top = 10.dp),
-                            )
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val boardSide = minOf(maxWidth, maxHeight)
+                                ChessBoard(
+                                    pieces = state.pieces,
+                                    flipped = state.flipped,
+                                    selected = state.selected,
+                                    lastMove = state.lastMove,
+                                    legalTargets = state.legalTargets,
+                                    errorSquares = state.errorSquares,
+                                    anim = state.anim,
+                                    boardTheme = settings.boardTheme,
+                                    showCoordinates = settings.showCoordinates,
+                                    animationsEnabled = settings.animationsEnabled,
+                                    hapticsEnabled = settings.hapticsEnabled,
+                                    onSquareTap = viewModel::onSquareTap,
+                                    onPieceDrop = viewModel::onPieceDrop,
+                                    modifier = Modifier.size(boardSide),
+                                )
+                            }
                         }
                     }
                 }
