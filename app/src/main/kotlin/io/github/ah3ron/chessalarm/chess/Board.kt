@@ -7,20 +7,33 @@ package io.github.ah3ron.chessalarm.chess
  * where a1 = 0 and h8 = 63 (file = index and 7, rank = index ushr 3).
  */
 enum class Side {
-    WHITE, BLACK;
+    WHITE,
+    BLACK,
+    ;
 
     val opposite: Side get() = if (this == WHITE) BLACK else WHITE
 }
 
-enum class PieceType(val letter: Char) {
-    PAWN('P'), KNIGHT('N'), BISHOP('B'), ROOK('R'), QUEEN('Q'), KING('K');
+enum class PieceType(
+    val letter: Char,
+) {
+    PAWN('P'),
+    KNIGHT('N'),
+    BISHOP('B'),
+    ROOK('R'),
+    QUEEN('Q'),
+    KING('K'),
+    ;
 
     companion object {
         fun fromLetter(c: Char): PieceType? = entries.firstOrNull { it.letter == c.uppercaseChar() }
     }
 }
 
-data class Piece(val type: PieceType, val side: Side) {
+data class Piece(
+    val type: PieceType,
+    val side: Side,
+) {
     val fenChar: Char
         get() = if (side == Side.WHITE) type.letter else type.letter.lowercaseChar()
 
@@ -35,9 +48,15 @@ data class Piece(val type: PieceType, val side: Side) {
 object Squares {
     const val NONE = -1
 
-    fun of(file: Int, rank: Int): Int = rank * 8 + file
+    fun of(
+        file: Int,
+        rank: Int,
+    ): Int = rank * 8 + file
+
     fun file(sq: Int): Int = sq and 7
+
     fun rank(sq: Int): Int = sq ushr 3
+
     fun name(sq: Int): String = "${'a' + file(sq)}${rank(sq) + 1}"
 
     fun fromName(name: String): Int = of(name[0] - 'a', name[1] - '1')
@@ -51,8 +70,9 @@ data class Move(
     val isEnPassant: Boolean = false,
     val isCastle: Boolean = false,
 ) {
-    fun uci(): String = Squares.name(from) + Squares.name(to) +
-        (promotion?.letter?.lowercaseChar()?.toString() ?: "")
+    fun uci(): String =
+        Squares.name(from) + Squares.name(to) +
+            (promotion?.letter?.lowercaseChar()?.toString() ?: "")
 }
 
 /** Undo record produced by [Board.makeMove]; pass it back to [Board.unmakeMove]. */
@@ -105,28 +125,31 @@ class Board private constructor() {
                     if (c.isDigit()) {
                         file += c - '0'
                     } else {
-                        val piece = Piece.fromFenChar(c)
-                            ?: throw IllegalArgumentException("Invalid FEN piece '$c' in $fen")
+                        val piece =
+                            Piece.fromFenChar(c)
+                                ?: throw IllegalArgumentException("Invalid FEN piece '$c' in $fen")
                         board.place(piece, Squares.of(file, rank))
                         file++
                     }
                 }
                 require(file == 8) { "Invalid FEN rank '$row' in $fen" }
             }
-            board.sideToMove = when (parts[1]) {
-                "w" -> Side.WHITE
-                "b" -> Side.BLACK
-                else -> throw IllegalArgumentException("Invalid FEN side in $fen")
-            }
+            board.sideToMove =
+                when (parts[1]) {
+                    "w" -> Side.WHITE
+                    "b" -> Side.BLACK
+                    else -> throw IllegalArgumentException("Invalid FEN side in $fen")
+                }
             if (parts[2] != "-") {
                 for (c in parts[2]) {
-                    board.castling = board.castling or when (c) {
-                        'K' -> WK
-                        'Q' -> WQ
-                        'k' -> BK
-                        'q' -> BQ
-                        else -> throw IllegalArgumentException("Invalid FEN castling in $fen")
-                    }
+                    board.castling = board.castling or
+                        when (c) {
+                            'K' -> WK
+                            'Q' -> WQ
+                            'k' -> BK
+                            'q' -> BQ
+                            else -> throw IllegalArgumentException("Invalid FEN castling in $fen")
+                        }
                 }
             }
             board.epSquare = if (parts[3] == "-") Squares.NONE else Squares.fromName(parts[3])
@@ -136,7 +159,10 @@ class Board private constructor() {
         }
     }
 
-    private fun place(piece: Piece, sq: Int) {
+    private fun place(
+        piece: Piece,
+        sq: Int,
+    ) {
         pieces[sq] = piece
         if (piece.type == PieceType.KING) kingSquare[piece.side.ordinal] = sq
     }
@@ -166,13 +192,20 @@ class Board private constructor() {
         if (castling and BQ != 0) rights += 'q'
         sb.append(if (rights.isEmpty()) "-" else rights).append(' ')
         sb.append(if (epSquare == Squares.NONE) "-" else Squares.name(epSquare))
-        sb.append(' ').append(halfmoveClock).append(' ').append(fullmoveNumber)
+        sb
+            .append(' ')
+            .append(halfmoveClock)
+            .append(' ')
+            .append(fullmoveNumber)
         return sb.toString()
     }
 
     // ------------------------------------------------------------- attacks
 
-    private fun isAttacked(sq: Int, by: Side): Boolean {
+    private fun isAttacked(
+        sq: Int,
+        by: Side,
+    ): Boolean {
         val file = Squares.file(sq)
         val rank = Squares.rank(sq)
 
@@ -213,7 +246,11 @@ class Board private constructor() {
             while (f in 0..7 && r in 0..7) {
                 val piece = pieces[Squares.of(f, r)]
                 if (piece != null) {
-                    if (piece.side == by && (piece.type == PieceType.BISHOP || piece.type == PieceType.QUEEN)) return true
+                    if (piece.side == by &&
+                        (piece.type == PieceType.BISHOP || piece.type == PieceType.QUEEN)
+                    ) {
+                        return true
+                    }
                     break
                 }
                 f += BISHOP_DIRS[i]
@@ -259,7 +296,12 @@ class Board private constructor() {
         return result
     }
 
-    private fun addPawnMoves(result: MutableList<Move>, from: Int, to: Int, capture: Boolean) {
+    private fun addPawnMoves(
+        result: MutableList<Move>,
+        from: Int,
+        to: Int,
+        capture: Boolean,
+    ) {
         val promoRank = if (sideToMove == Side.WHITE) 7 else 0
         if (Squares.rank(to) == promoRank) {
             for (promo in listOf(PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT)) {
@@ -307,6 +349,7 @@ class Board private constructor() {
                         }
                     }
                 }
+
                 PieceType.KNIGHT, PieceType.KING -> {
                     val offsets = if (piece.type == PieceType.KNIGHT) KNIGHT_OFFSETS else KING_OFFSETS
                     for (i in offsets.indices step 2) {
@@ -318,12 +361,14 @@ class Board private constructor() {
                         if (targetPiece == null || targetPiece.side != mover) result.add(Move(sq, target))
                     }
                 }
+
                 PieceType.BISHOP, PieceType.ROOK, PieceType.QUEEN -> {
-                    val dirs = when (piece.type) {
-                        PieceType.BISHOP -> BISHOP_DIRS
-                        PieceType.ROOK -> ROOK_DIRS
-                        else -> BISHOP_DIRS + ROOK_DIRS
-                    }
+                    val dirs =
+                        when (piece.type) {
+                            PieceType.BISHOP -> BISHOP_DIRS
+                            PieceType.ROOK -> ROOK_DIRS
+                            else -> BISHOP_DIRS + ROOK_DIRS
+                        }
                     for (i in dirs.indices step 2) {
                         var f = file + dirs[i]
                         var r = rank + dirs[i + 1]
@@ -347,7 +392,10 @@ class Board private constructor() {
         return result
     }
 
-    private fun addCastlingMoves(result: MutableList<Move>, mover: Side) {
+    private fun addCastlingMoves(
+        result: MutableList<Move>,
+        mover: Side,
+    ) {
         if (isKingInCheck(mover)) return
         val rank = if (mover == Side.WHITE) 0 else 7
         val kingSq = Squares.of(4, rank)
@@ -413,23 +461,29 @@ class Board private constructor() {
         }
         // Rook moved or captured: drop the corresponding right.
         for ((sq, right) in arrayOf(
-            Squares.of(0, 0) to WQ, Squares.of(7, 0) to WK,
-            Squares.of(0, 7) to BQ, Squares.of(7, 7) to BK,
+            Squares.of(0, 0) to WQ,
+            Squares.of(7, 0) to WK,
+            Squares.of(0, 7) to BQ,
+            Squares.of(7, 7) to BK,
         )) {
             if (move.from == sq || move.to == sq) castling = castling and right.inv()
         }
-        epSquare = if (moved.type == PieceType.PAWN && kotlin.math.abs(move.to - move.from) == 16) {
-            (move.from + move.to) / 2
-        } else {
-            Squares.NONE
-        }
+        epSquare =
+            if (moved.type == PieceType.PAWN && kotlin.math.abs(move.to - move.from) == 16) {
+                (move.from + move.to) / 2
+            } else {
+                Squares.NONE
+            }
         halfmoveClock = if (moved.type == PieceType.PAWN || captured != null) 0 else halfmoveClock + 1
         if (mover == Side.BLACK) fullmoveNumber++
         sideToMove = mover.opposite
         return undo
     }
 
-    fun unmakeMove(move: Move, undo: Undo) {
+    fun unmakeMove(
+        move: Move,
+        undo: Undo,
+    ) {
         sideToMove = sideToMove.opposite
         val mover = sideToMove
         castling = undo.prevCastling

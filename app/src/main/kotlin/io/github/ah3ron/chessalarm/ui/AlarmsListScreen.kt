@@ -60,7 +60,8 @@ fun AlarmsListScreen(
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val viewModel: AlarmsViewModel = viewModel(factory = AlarmsViewModel.factory(context.applicationContext as android.app.Application))
+    val viewModel: AlarmsViewModel =
+        viewModel(factory = AlarmsViewModel.factory(context.applicationContext as android.app.Application))
     val alarms by viewModel.alarms.collectAsStateWithLifecycle()
     val exactGranted by viewModel.exactGranted.collectAsStateWithLifecycle()
 
@@ -68,9 +69,10 @@ fun AlarmsListScreen(
     // so the warning banner disappears right after the user grants it.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshExactPermission()
-        }
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshExactPermission()
+            }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
@@ -98,10 +100,11 @@ fun AlarmsListScreen(
             if (!exactGranted) {
                 ExactAlarmBanner(
                     onAllow = {
-                        val intent = Intent(
-                            android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                            Uri.parse("package:${context.packageName}"),
-                        )
+                        val intent =
+                            Intent(
+                                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:${context.packageName}"),
+                            )
                         context.startActivity(intent)
                     },
                 )
@@ -111,7 +114,9 @@ fun AlarmsListScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    contentPadding =
+                        androidx.compose.foundation.layout
+                            .PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(alarms, key = { it.id }) { alarm ->
@@ -197,11 +202,12 @@ private fun AlarmCard(
                 Text(
                     text = "${repeatLabel(alarm.repeatDays)} · ${tier.label} · $puzzles · ${ringtone.title}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (alarm.enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    color =
+                        if (alarm.enabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                 )
             }
             Switch(checked = alarm.enabled, onCheckedChange = onToggle)

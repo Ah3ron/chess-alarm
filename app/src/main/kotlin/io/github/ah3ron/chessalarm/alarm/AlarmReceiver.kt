@@ -20,8 +20,10 @@ import java.util.Calendar
  * (or disables finished one-shots) so no occurrence is ever lost.
  */
 class AlarmReceiver : BroadcastReceiver() {
-
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != ACTION_FIRE) return
         val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
         if (alarmId <= 0L) return
@@ -40,29 +42,41 @@ class AlarmReceiver : BroadcastReceiver() {
                     container.alarmScheduler.scheduleNext(alarm)
                 }
 
-                val title = DateFormat.getTimeInstance(DateFormat.SHORT)
-                    .format(Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY, alarm.hour)
-                        set(Calendar.MINUTE, alarm.minute)
-                    }.time)
-                val text = appContext.resources.getQuantityString(
-                    R.plurals.ringing_text,
-                    alarm.puzzleCount,
-                    alarm.puzzleCount,
-                )
+                val title =
+                    DateFormat
+                        .getTimeInstance(DateFormat.SHORT)
+                        .format(
+                            Calendar
+                                .getInstance()
+                                .apply {
+                                    set(Calendar.HOUR_OF_DAY, alarm.hour)
+                                    set(Calendar.MINUTE, alarm.minute)
+                                }.time,
+                        )
+                val text =
+                    appContext.resources.getQuantityString(
+                        R.plurals.ringing_text,
+                        alarm.puzzleCount,
+                        alarm.puzzleCount,
+                    )
 
-                appContext.getSystemService(android.app.NotificationManager::class.java)
-                    .notify(AlarmNotification.RINGING_NOTIFICATION_ID, AlarmNotification.ringing(appContext, alarm.id, title, text))
+                appContext
+                    .getSystemService(android.app.NotificationManager::class.java)
+                    .notify(
+                        AlarmNotification.RINGING_NOTIFICATION_ID,
+                        AlarmNotification.ringing(appContext, alarm.id, title, text),
+                    )
 
-                val serviceIntent = Intent(appContext, RingtoneService::class.java)
-                    .setAction(RingtoneService.ACTION_START)
-                    .putExtra(RingtoneService.EXTRA_ALARM_ID, alarm.id)
-                    .putExtra(RingtoneService.EXTRA_TITLE, title)
-                    .putExtra(RingtoneService.EXTRA_TEXT, text)
-                    .putExtra(RingtoneService.EXTRA_RINGTONE_ID, RingtoneCatalog.byIdOrDefault(alarm.ringtoneId).id)
-                    .putExtra(RingtoneService.EXTRA_VIBRATE, alarm.vibrate)
-                    .putExtra(RingtoneService.EXTRA_DIFFICULTY, alarm.difficulty)
-                    .putExtra(RingtoneService.EXTRA_PUZZLE_COUNT, alarm.puzzleCount)
+                val serviceIntent =
+                    Intent(appContext, RingtoneService::class.java)
+                        .setAction(RingtoneService.ACTION_START)
+                        .putExtra(RingtoneService.EXTRA_ALARM_ID, alarm.id)
+                        .putExtra(RingtoneService.EXTRA_TITLE, title)
+                        .putExtra(RingtoneService.EXTRA_TEXT, text)
+                        .putExtra(RingtoneService.EXTRA_RINGTONE_ID, RingtoneCatalog.byIdOrDefault(alarm.ringtoneId).id)
+                        .putExtra(RingtoneService.EXTRA_VIBRATE, alarm.vibrate)
+                        .putExtra(RingtoneService.EXTRA_DIFFICULTY, alarm.difficulty)
+                        .putExtra(RingtoneService.EXTRA_PUZZLE_COUNT, alarm.puzzleCount)
                 appContext.startForegroundService(serviceIntent)
             } finally {
                 pendingResult.finish()

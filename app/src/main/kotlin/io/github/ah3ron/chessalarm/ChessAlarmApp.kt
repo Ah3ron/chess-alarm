@@ -10,12 +10,16 @@ import io.github.ah3ron.chessalarm.data.AppDatabase
 import io.github.ah3ron.chessalarm.data.SettingsRepository
 
 /** Manual dependency container - small app, no DI framework needed. */
-class AppContainer(context: Context) {
-    private val database: AppDatabase = Room.databaseBuilder(
-        context.applicationContext,
-        AppDatabase::class.java,
-        "chess-alarm.db",
-    ).build()
+class AppContainer(
+    context: Context,
+) {
+    private val database: AppDatabase =
+        Room
+            .databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                "chess-alarm.db",
+            ).build()
 
     val alarmDao: AlarmDao get() = database.alarmDao()
     val alarmScheduler = AlarmScheduler(context.applicationContext)
@@ -24,18 +28,17 @@ class AppContainer(context: Context) {
 }
 
 class ChessAlarmApp : Application() {
-
     lateinit var container: AppContainer
         private set
 
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        io.github.ah3ron.chessalarm.alarm.AlarmNotification.createChannel(this)
+        io.github.ah3ron.chessalarm.alarm.AlarmNotification
+            .createChannel(this)
     }
 
     companion object {
-        fun container(context: Context): AppContainer =
-            (context.applicationContext as ChessAlarmApp).container
+        fun container(context: Context): AppContainer = (context.applicationContext as ChessAlarmApp).container
     }
 }

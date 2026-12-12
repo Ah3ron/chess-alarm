@@ -17,9 +17,10 @@ import io.github.ah3ron.chessalarm.ui.settings.SettingsViewModel
 import io.github.ah3ron.chessalarm.ui.theme.ChessAlarmTheme
 
 class MainActivity : ComponentActivity() {
-
     private val notificationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* alarms still work; FSI just needs the notification */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            // alarms still work; FSI just needs the notification
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

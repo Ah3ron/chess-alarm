@@ -29,7 +29,6 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberTimePickerState
@@ -57,17 +56,19 @@ fun EditAlarmScreen(
     onDone: () -> Unit,
 ) {
     val context = LocalContext.current
-    val viewModel: EditAlarmViewModel = viewModel(
-        key = "edit_$alarmId",
-        factory = EditAlarmViewModel.factory(context.applicationContext as Application, alarmId),
-    )
+    val viewModel: EditAlarmViewModel =
+        viewModel(
+            key = "edit_$alarmId",
+            factory = EditAlarmViewModel.factory(context.applicationContext as Application, alarmId),
+        )
     val draft by viewModel.draft.collectAsStateWithLifecycle()
 
-    val timeState = rememberTimePickerState(
-        initialHour = draft?.hour ?: 7,
-        initialMinute = draft?.minute ?: 30,
-        is24Hour = true,
-    )
+    val timeState =
+        rememberTimePickerState(
+            initialHour = draft?.hour ?: 7,
+            initialMinute = draft?.minute ?: 30,
+            is24Hour = true,
+        )
     var timeInitialized by remember { mutableStateOf(false) }
     LaunchedEffect(draft) {
         val current = draft
@@ -83,7 +84,10 @@ fun EditAlarmScreen(
             TopAppBar(
                 title = { Text(if (viewModel.isNewAlarm) "New alarm" else "Edit alarm") },
                 navigationIcon = {
-                    IconButton(onClick = { viewModel.stopPreview(); onDone() }) {
+                    IconButton(onClick = {
+                        viewModel.stopPreview()
+                        onDone()
+                    }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -91,11 +95,12 @@ fun EditAlarmScreen(
         },
     ) { padding ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
         ) {
             TimePicker(state = timeState, modifier = Modifier.align(Alignment.CenterHorizontally))
 
@@ -187,7 +192,12 @@ fun EditAlarmScreen(
             ) {
                 if (!viewModel.isNewAlarm) {
                     OutlinedButton(
-                        onClick = { viewModel.delete { viewModel.stopPreview(); onDone() } },
+                        onClick = {
+                            viewModel.delete {
+                                viewModel.stopPreview()
+                                onDone()
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Delete")
@@ -195,7 +205,10 @@ fun EditAlarmScreen(
                 }
                 Button(
                     onClick = {
-                        viewModel.save(timeState.hour, timeState.minute) { viewModel.stopPreview(); onDone() }
+                        viewModel.save(timeState.hour, timeState.minute) {
+                            viewModel.stopPreview()
+                            onDone()
+                        }
                     },
                     modifier = Modifier.weight(1f),
                 ) {

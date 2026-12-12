@@ -8,7 +8,6 @@ import org.junit.Test
 import java.util.Random
 
 class BoardTest {
-
     private val startFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     private val kiwipeteFen = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
 
@@ -41,12 +40,13 @@ class BoardTest {
 
     @Test
     fun `fen round trip preserves state`() {
-        val fens = listOf(
-            startFen,
-            kiwipeteFen,
-            "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
-            "4k3/8/8/8/8/8/8/4K3 b - - 12 34",
-        )
+        val fens =
+            listOf(
+                startFen,
+                kiwipeteFen,
+                "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
+                "4k3/8/8/8/8/8/8/4K3 b - - 12 34",
+            )
         for (fen in fens) {
             assertEquals(fen, Board.fromFen(fen).toFen())
         }

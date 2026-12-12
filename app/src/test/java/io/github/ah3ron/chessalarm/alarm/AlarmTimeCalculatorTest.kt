@@ -6,19 +6,20 @@ import org.junit.Test
 import java.util.Calendar
 
 class AlarmTimeCalculatorTest {
-
     /** Builds a fixed calendar for a given weekday/time. */
     private fun calendar(
         year: Int,
-        month: Int, // 1-based
+        // 1-based
+        month: Int,
         day: Int,
         hour: Int,
         minute: Int,
-    ): Calendar = Calendar.getInstance().apply {
-        clear()
-        set(year, month - 1, day, hour, minute, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
+    ): Calendar =
+        Calendar.getInstance().apply {
+            clear()
+            set(year, month - 1, day, hour, minute, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
 
     private val mondayNoon = calendar(2026, 12, 7, 12, 0) // 2026-12-07 is a Monday
 

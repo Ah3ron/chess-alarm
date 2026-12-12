@@ -9,3 +9,6 @@
 .cxx
 local.properties
 app/build
+
+# Kotlin language server
+kls_database.db

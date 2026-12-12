@@ -37,7 +37,6 @@ class EditAlarmViewModel(
     application: Application,
     private val alarmId: Long,
 ) : AndroidViewModel(application) {
-
     private val container = ChessAlarmApp.container(application)
     private var previewPlayer: MediaPlayer? = null
 
@@ -48,24 +47,26 @@ class EditAlarmViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            _draft.value = if (alarmId == -1L) {
-                EditAlarmDraft()
-            } else {
-                container.alarmDao.getById(alarmId)?.toDraft() ?: EditAlarmDraft()
-            }
+            _draft.value =
+                if (alarmId == -1L) {
+                    EditAlarmDraft()
+                } else {
+                    container.alarmDao.getById(alarmId)?.toDraft() ?: EditAlarmDraft()
+                }
         }
     }
 
-    private fun AlarmEntity.toDraft() = EditAlarmDraft(
-        hour = hour,
-        minute = minute,
-        enabled = enabled,
-        repeatDays = repeatDays,
-        difficulty = difficulty,
-        puzzleCount = puzzleCount,
-        ringtoneId = ringtoneId,
-        vibrate = vibrate,
-    )
+    private fun AlarmEntity.toDraft() =
+        EditAlarmDraft(
+            hour = hour,
+            minute = minute,
+            enabled = enabled,
+            repeatDays = repeatDays,
+            difficulty = difficulty,
+            puzzleCount = puzzleCount,
+            ringtoneId = ringtoneId,
+            vibrate = vibrate,
+        )
 
     /** Applies [transform] to the current draft. */
     fun update(transform: (EditAlarmDraft) -> EditAlarmDraft) {
@@ -78,33 +79,38 @@ class EditAlarmViewModel(
     }
 
     /** Persists the alarm and (re)schedules the next system alarm, then calls [onDone]. */
-    fun save(hour: Int, minute: Int, onDone: () -> Unit) {
+    fun save(
+        hour: Int,
+        minute: Int,
+        onDone: () -> Unit,
+    ) {
         val current = _draft.value ?: return
         viewModelScope.launch(Dispatchers.IO) {
-            val entity = if (alarmId == -1L) {
-                AlarmEntity(
-                    hour = hour,
-                    minute = minute,
-                    enabled = current.enabled,
-                    repeatDays = current.repeatDays,
-                    difficulty = current.difficulty,
-                    puzzleCount = current.puzzleCount,
-                    ringtoneId = current.ringtoneId,
-                    vibrate = current.vibrate,
-                )
-            } else {
-                AlarmEntity(
-                    id = alarmId,
-                    hour = hour,
-                    minute = minute,
-                    enabled = current.enabled,
-                    repeatDays = current.repeatDays,
-                    difficulty = current.difficulty,
-                    puzzleCount = current.puzzleCount,
-                    ringtoneId = current.ringtoneId,
-                    vibrate = current.vibrate,
-                )
-            }
+            val entity =
+                if (alarmId == -1L) {
+                    AlarmEntity(
+                        hour = hour,
+                        minute = minute,
+                        enabled = current.enabled,
+                        repeatDays = current.repeatDays,
+                        difficulty = current.difficulty,
+                        puzzleCount = current.puzzleCount,
+                        ringtoneId = current.ringtoneId,
+                        vibrate = current.vibrate,
+                    )
+                } else {
+                    AlarmEntity(
+                        id = alarmId,
+                        hour = hour,
+                        minute = minute,
+                        enabled = current.enabled,
+                        repeatDays = current.repeatDays,
+                        difficulty = current.difficulty,
+                        puzzleCount = current.puzzleCount,
+                        ringtoneId = current.ringtoneId,
+                        vibrate = current.vibrate,
+                    )
+                }
             if (alarmId == -1L) {
                 val newId = container.alarmDao.insert(entity)
                 if (entity.enabled) container.alarmScheduler.scheduleNext(entity.copy(id = newId))
@@ -156,7 +162,10 @@ class EditAlarmViewModel(
     }
 
     companion object {
-        fun factory(application: Application, alarmId: Long): ViewModelProvider.Factory =
+        fun factory(
+            application: Application,
+            alarmId: Long,
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =

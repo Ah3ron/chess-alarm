@@ -1,0 +1,70 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues></ManuallySuppressedIssues>
+  <CurrentIssues>
+    <ID>ComplexCondition:Board.kt$Board$pieces[rookSq]?.type == PieceType.ROOK &amp;&amp; pieces[rookSq]?.side == mover &amp;&amp; pieces[b1] == null &amp;&amp; pieces[c1] == null &amp;&amp; pieces[d1] == null &amp;&amp; !isAttacked(c1, mover.opposite) &amp;&amp; !isAttacked(d1, mover.opposite)</ID>
+    <ID>ComplexCondition:Board.kt$Board$pieces[rookSq]?.type == PieceType.ROOK &amp;&amp; pieces[rookSq]?.side == mover &amp;&amp; pieces[f1] == null &amp;&amp; pieces[g1] == null &amp;&amp; !isAttacked(f1, mover.opposite) &amp;&amp; !isAttacked(g1, mover.opposite)</ID>
+    <ID>CyclomaticComplexMethod:Board.kt$Board$fun makeMove(move: Move): Undo</ID>
+    <ID>CyclomaticComplexMethod:Board.kt$Board$private fun addCastlingMoves( result: MutableList&lt;Move&gt;, mover: Side, )</ID>
+    <ID>CyclomaticComplexMethod:Board.kt$Board$private fun isAttacked( sq: Int, by: Side, ): Boolean</ID>
+    <ID>CyclomaticComplexMethod:Board.kt$Board$private fun pseudoMoves(): List&lt;Move&gt;</ID>
+    <ID>CyclomaticComplexMethod:Board.kt$Board.Companion$fun fromFen(fen: String): Board</ID>
+    <ID>CyclomaticComplexMethod:ChessBoard.kt$@Composable fun ChessBoard( pieces: List&lt;Piece?&gt;, flipped: Boolean, selected: Int?, lastMove: Move?, legalTargets: Set&lt;Int&gt;, errorSquares: List&lt;Int&gt;, anim: BoardAnim?, boardTheme: BoardTheme, showCoordinates: Boolean, animationsEnabled: Boolean, hapticsEnabled: Boolean, onSquareTap: (Int) -&gt; Unit, onPieceDrop: (from: Int, to: Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:RingViewModel.kt$RingViewModel$private fun handleInput( square: Int, forcedFrom: Int?, )</ID>
+    <ID>LongMethod:ChessBoard.kt$@Composable fun ChessBoard( pieces: List&lt;Piece?&gt;, flipped: Boolean, selected: Int?, lastMove: Move?, legalTargets: Set&lt;Int&gt;, errorSquares: List&lt;Int&gt;, anim: BoardAnim?, boardTheme: BoardTheme, showCoordinates: Boolean, animationsEnabled: Boolean, hapticsEnabled: Boolean, onSquareTap: (Int) -&gt; Unit, onPieceDrop: (from: Int, to: Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:EditAlarmScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun EditAlarmScreen( alarmId: Long, onDone: () -&gt; Unit, )</ID>
+    <ID>LongMethod:RingScreen.kt$@Composable fun RingScreen( viewModel: RingViewModel, onDismiss: () -&gt; Unit, onSnooze: (minutes: Int) -&gt; Unit, )</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LoopWithTooManyJumpStatements:Board.kt$Board$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ChessBoard.kt$while</ID>
+    <ID>MagicNumber:AlarmScheduler.kt$AlarmScheduler$10</ID>
+    <ID>MagicNumber:AlarmTimeCalculator.kt$AlarmTimeCalculator$23</ID>
+    <ID>MagicNumber:AlarmTimeCalculator.kt$AlarmTimeCalculator$5</ID>
+    <ID>MagicNumber:AlarmTimeCalculator.kt$AlarmTimeCalculator$59</ID>
+    <ID>MagicNumber:AlarmTimeCalculator.kt$AlarmTimeCalculator$7</ID>
+    <ID>MagicNumber:AlarmTimeCalculator.kt$AlarmTimeCalculator$8</ID>
+    <ID>MagicNumber:AlarmsListScreen.kt$7</ID>
+    <ID>MagicNumber:Board.kt$Board$16</ID>
+    <ID>MagicNumber:Board.kt$Board$3</ID>
+    <ID>MagicNumber:Board.kt$Board$4</ID>
+    <ID>MagicNumber:Board.kt$Board$5</ID>
+    <ID>MagicNumber:Board.kt$Board$6</ID>
+    <ID>MagicNumber:Board.kt$Board$64</ID>
+    <ID>MagicNumber:Board.kt$Board$7</ID>
+    <ID>MagicNumber:Board.kt$Board$8</ID>
+    <ID>MagicNumber:Board.kt$Board.Companion$3</ID>
+    <ID>MagicNumber:Board.kt$Board.Companion$4</ID>
+    <ID>MagicNumber:Board.kt$Board.Companion$5</ID>
+    <ID>MagicNumber:Board.kt$Board.Companion$6</ID>
+    <ID>MagicNumber:Board.kt$Board.Companion$7</ID>
+    <ID>MagicNumber:Board.kt$Board.Companion$8</ID>
+    <ID>MagicNumber:Board.kt$Squares$3</ID>
+    <ID>MagicNumber:Board.kt$Squares$7</ID>
+    <ID>MagicNumber:Board.kt$Squares$8</ID>
+    <ID>MagicNumber:ChessBoard.kt$7</ID>
+    <ID>MagicNumber:ChessBoard.kt$8</ID>
+    <ID>MagicNumber:ChessBoard.kt$8f</ID>
+    <ID>MagicNumber:PuzzleRepository.kt$PuzzleRepository$4</ID>
+    <ID>MagicNumber:PuzzleRepository.kt$PuzzleRepository$6</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel$3</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel$4</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel$5</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel$6</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel$64</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel$7</ID>
+    <ID>MagicNumber:RingViewModel.kt$RingViewModel.UiState$64</ID>
+    <ID>MagicNumber:RingtoneService.kt$RingtoneService$5</ID>
+    <ID>MagicNumber:RingtoneService.kt$RingtoneService$600</ID>
+    <ID>MagicNumber:RingtoneService.kt$RingtoneService$800</ID>
+    <ID>MatchingDeclarationName:AppNavHost.kt$Routes</ID>
+    <ID>NestedBlockDepth:Board.kt$Board$fun toFen(): String</ID>
+    <ID>NestedBlockDepth:Board.kt$Board$private fun isAttacked( sq: Int, by: Side, ): Boolean</ID>
+    <ID>NestedBlockDepth:Board.kt$Board$private fun pseudoMoves(): List&lt;Move&gt;</ID>
+    <ID>ReturnCount:Board.kt$Board$private fun isAttacked( sq: Int, by: Side, ): Boolean</ID>
+    <ID>ReturnCount:RingViewModel.kt$RingViewModel$private fun handleInput( square: Int, forcedFrom: Int?, )</ID>
+    <ID>SwallowedException:AlarmScheduler.kt$AlarmScheduler$securityException: SecurityException</ID>
+    <ID>TooManyFunctions:Board.kt$Board</ID>
+    <ID>TooManyFunctions:RingViewModel.kt$RingViewModel : AndroidViewModel</ID>
+    <ID>UseCheckOrError:Board.kt$Board$throw IllegalStateException("Empty source square for $move")</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -10,7 +10,6 @@ import java.io.File
  * Validates the bundled puzzle database: every entry must be a real, solvable mate.
  */
 class PuzzleAssetTest {
-
     private fun loadLines(): List<String> {
         val file = File("src/main/assets/puzzles.dat")
         assertTrue("Puzzle asset must exist at ${file.absolutePath}", file.exists())
@@ -46,10 +45,24 @@ class PuzzleAssetTest {
             val rating = ratingField.toInt()
             val tier = tierField.toInt()
             when (tier) {
-                0 -> { assertTrue("Easy rating $rating must be < 1200", rating < 1200); easy++ }
-                1 -> { assertTrue("Medium rating $rating must be 1200..1799", rating in 1200..1799); medium++ }
-                2 -> { assertTrue("Hard rating $rating must be >= 1800", rating >= 1800); hard++ }
-                else -> throw AssertionError("Unknown tier $tier in $line")
+                0 -> {
+                    assertTrue("Easy rating $rating must be < 1200", rating < 1200)
+                    easy++
+                }
+
+                1 -> {
+                    assertTrue("Medium rating $rating must be 1200..1799", rating in 1200..1799)
+                    medium++
+                }
+
+                2 -> {
+                    assertTrue("Hard rating $rating must be >= 1800", rating >= 1800)
+                    hard++
+                }
+
+                else -> {
+                    throw AssertionError("Unknown tier $tier in $line")
+                }
             }
 
             // Lichess semantics: first move is the opponent's blunder, then the

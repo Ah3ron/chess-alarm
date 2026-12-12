@@ -18,12 +18,15 @@ import kotlinx.coroutines.launch
 /**
  * Holds the list of alarms and the exact-alarm permission state for the main screen.
  */
-class AlarmsViewModel(application: Application) : AndroidViewModel(application) {
-
+class AlarmsViewModel(
+    application: Application,
+) : AndroidViewModel(application) {
     private val container = ChessAlarmApp.container(application)
 
-    val alarms: StateFlow<List<AlarmEntity>> = container.alarmDao.observeAll()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val alarms: StateFlow<List<AlarmEntity>> =
+        container.alarmDao
+            .observeAll()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _exactGranted = MutableStateFlow(true)
     val exactGranted: StateFlow<Boolean> = _exactGranted.asStateFlow()
@@ -34,7 +37,10 @@ class AlarmsViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Enables/disables an alarm and reschedules (or cancels) its system alarm. */
-    fun toggle(alarm: AlarmEntity, enabled: Boolean) {
+    fun toggle(
+        alarm: AlarmEntity,
+        enabled: Boolean,
+    ) {
         viewModelScope.launch(Dispatchers.IO) {
             val updated = alarm.copy(enabled = enabled)
             container.alarmDao.update(updated)
@@ -50,8 +56,7 @@ class AlarmsViewModel(application: Application) : AndroidViewModel(application) 
         fun factory(application: Application): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    AlarmsViewModel(application) as T
+                override fun <T : ViewModel> create(modelClass: Class<T>): T = AlarmsViewModel(application) as T
             }
     }
 }

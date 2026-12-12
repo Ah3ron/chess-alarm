@@ -26,10 +26,13 @@ fun AppNavHost() {
         }
         composable(
             route = "${Routes.EDIT}/{alarmId}",
-            arguments = listOf(navArgument("alarmId") {
-                type = NavType.LongType
-                defaultValue = -1L
-            }),
+            arguments =
+                listOf(
+                    navArgument("alarmId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                ),
         ) { entry ->
             EditAlarmScreen(
                 alarmId = entry.arguments?.getLong("alarmId") ?: -1L,

@@ -13,8 +13,9 @@ import java.util.concurrent.TimeUnit
  * alarm primitive on Android (shows an alarm icon in the status bar, fires
  * even in Doze, and requires no special battery whitelisting).
  */
-class AlarmScheduler(private val context: Context) {
-
+class AlarmScheduler(
+    private val context: Context,
+) {
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
     /** API 31+: false when the user revoked exact-alarm permission. */
@@ -27,7 +28,10 @@ class AlarmScheduler(private val context: Context) {
     }
 
     /** Schedules a firing for [alarmId] at an absolute time (snooze, rescheduling). */
-    fun scheduleAt(alarmId: Long, triggerAtMillis: Long) {
+    fun scheduleAt(
+        alarmId: Long,
+        triggerAtMillis: Long,
+    ) {
         val fireIntent = firePendingIntent(alarmId)
         val info = AlarmManager.AlarmClockInfo(triggerAtMillis, openAppPendingIntent())
         try {
@@ -49,30 +53,33 @@ class AlarmScheduler(private val context: Context) {
         alarmManager.cancel(snoozePendingIntent(alarmId))
     }
 
-    fun firePendingIntent(alarmId: Long): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        alarmId.toInt(),
-        Intent(context, AlarmReceiver::class.java)
-            .setAction(AlarmReceiver.ACTION_FIRE)
-            .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    fun firePendingIntent(alarmId: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            alarmId.toInt(),
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(AlarmReceiver.ACTION_FIRE)
+                .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
-    private fun snoozePendingIntent(alarmId: Long): PendingIntent = PendingIntent.getBroadcast(
-        context,
-        (alarmId.toInt() + SNOOZE_REQUEST_OFFSET),
-        Intent(context, AlarmReceiver::class.java)
-            .setAction(AlarmReceiver.ACTION_FIRE)
-            .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun snoozePendingIntent(alarmId: Long): PendingIntent =
+        PendingIntent.getBroadcast(
+            context,
+            (alarmId.toInt() + SNOOZE_REQUEST_OFFSET),
+            Intent(context, AlarmReceiver::class.java)
+                .setAction(AlarmReceiver.ACTION_FIRE)
+                .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
-    private fun openAppPendingIntent(): PendingIntent = PendingIntent.getActivity(
-        context,
-        0,
-        Intent(context, MainActivity::class.java),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    private fun openAppPendingIntent(): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            0,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
     private companion object {
         /** Keeps snooze request codes away from regular alarm codes. */

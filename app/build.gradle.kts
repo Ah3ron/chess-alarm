@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
 }
 
 // Release metadata is injected by CI (release workflow) with sane fallbacks.
@@ -62,6 +64,17 @@ android {
         checkReleaseBuilds = false
     }
 
+    ktlint {
+        version.set("1.8.0")
+        android.set(true)
+    }
+
+    detekt {
+        buildUponDefaultConfig = true
+        config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+        baseline = file("$rootDir/config/detekt/baseline.xml")
+    }
+
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -98,4 +111,9 @@ dependencies {
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
+}
+
+// Style gates run as part of `check` so violations fail the build.
+tasks.named("check") {
+    dependsOn(tasks.named("ktlintCheck"), tasks.named("detekt"))
 }

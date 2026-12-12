@@ -1,10 +1,13 @@
 package io.github.ah3ron.chessalarm.chess
 
 /** Difficulty tiers of the bundled puzzle set, derived from Lichess ratings. */
-enum class PuzzleTier(val label: String) {
+enum class PuzzleTier(
+    val label: String,
+) {
     EASY("Easy"),
     MEDIUM("Medium"),
-    HARD("Hard");
+    HARD("Hard"),
+    ;
 
     companion object {
         fun fromOrdinal(ordinal: Int): PuzzleTier = entries.getOrElse(ordinal) { EASY }

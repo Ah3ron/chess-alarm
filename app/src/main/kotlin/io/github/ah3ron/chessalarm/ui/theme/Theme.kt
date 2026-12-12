@@ -19,12 +19,13 @@ fun ChessAlarmTheme(
     forceDark: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val darkTheme = when {
-        forceDark -> true
-        themeMode == ThemeMode.DARK -> true
-        themeMode == ThemeMode.LIGHT -> false
-        else -> isSystemInDarkTheme()
-    }
+    val darkTheme =
+        when {
+            forceDark -> true
+            themeMode == ThemeMode.DARK -> true
+            themeMode == ThemeMode.LIGHT -> false
+            else -> isSystemInDarkTheme()
+        }
     val context = LocalContext.current
     val colorScheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     MaterialTheme(colorScheme = colorScheme, content = content)
