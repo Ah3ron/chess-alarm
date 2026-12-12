@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
@@ -13,7 +12,7 @@ val appVersionName: String = (project.findProperty("appVersionName") as String?)
 
 android {
     namespace = "io.github.ah3ron.chessalarm"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.ah3ron.chessalarm"
