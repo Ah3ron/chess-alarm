@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Failed puzzles no longer count towards the alarm: new puzzles keep coming until the required number is solved correctly, then the screen closes.
 - Pieces now make a short wooden knock sound when they move (both your moves and the opponent's replies).
 - Invalid moves (a piece cannot legally go there) are silently ignored: no red flash, no message, no penalty.
+- A confetti burst rains over the ringing screen when the required puzzles are solved.
 
 ## [0.2.0] - 2026-12-12
 

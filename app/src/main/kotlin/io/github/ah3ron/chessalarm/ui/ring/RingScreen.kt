@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,13 +42,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,6 +63,9 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.random.Random
 
 /**
  * Full-screen ringing UI shown over the lock screen: a giant pulsing clock on
@@ -115,6 +123,9 @@ fun RingScreen(
     // ringing background.
     Surface(modifier = Modifier.fillMaxSize(), color = scheme.background) {
         PulsingGlow(glowAlpha = glow)
+        if (state.finished) {
+            ConfettiOverlay(modifier = Modifier.fillMaxSize())
+        }
 
         Column(
             modifier =
@@ -311,7 +322,76 @@ private fun FinishedContent(results: List<Boolean>) {
     }
 }
 
-/** Per-puzzle results under the progress bar: green check, red cross, grey pending dot. */
+/** One animated confetti rectangle. */
+@Suppress("MagicNumber", "LongParameterList")
+private class ConfettiPiece(
+    val startX: Float,
+    val startGap: Float,
+    val fallSpeed: Float,
+    val swayAmplitude: Float,
+    val swayFrequency: Float,
+    val phase: Float,
+    val size: Float,
+    val spin: Float,
+    val color: Color,
+)
+
+/** Falling confetti burst shown when the session ends. */
+@Suppress("MagicNumber")
+@Composable
+private fun ConfettiOverlay(modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val pieces =
+        remember(scheme) {
+            val palette =
+                listOf(
+                    scheme.primary,
+                    scheme.secondary,
+                    scheme.tertiary,
+                    SOLVED_TINT,
+                    Color(0xFFFFD54F),
+                )
+            List(70) {
+                ConfettiPiece(
+                    startX = Random.nextFloat(),
+                    startGap = Random.nextFloat(),
+                    fallSpeed = 0.5f + Random.nextFloat() * 0.55f,
+                    swayAmplitude = 0.008f + Random.nextFloat() * 0.03f,
+                    swayFrequency = 4f + Random.nextFloat() * 6f,
+                    phase = Random.nextFloat() * (2f * PI.toFloat()),
+                    size = 9f + Random.nextFloat() * 12f,
+                    spin = (Random.nextFloat() - 0.5f) * 720f,
+                    color = palette[Random.nextInt(palette.size)],
+                )
+            }
+        }
+    val progress = remember { Animatable(0f) }
+    var done by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1.15f, tween(3_500, easing = LinearEasing))
+        done = true
+    }
+    if (!done) {
+        Canvas(modifier = modifier) {
+            val t = progress.value
+            pieces.forEach { p ->
+                val y = (p.startGap - 0.15f + t * p.fallSpeed) * size.height
+                if (y > size.height + p.size) return@forEach
+                val x =
+                    (p.startX + sin(t * p.swayFrequency + p.phase) * p.swayAmplitude) * size.width
+                rotate(degrees = p.spin * t, pivot = Offset(x, y)) {
+                    drawRect(
+                        color = p.color,
+                        topLeft = Offset(x - p.size / 2f, y - p.size / 3f),
+                        size = Size(p.size, p.size * 0.62f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Puzzle results row: green check, red cross, grey dot. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PuzzleHistoryRow(
