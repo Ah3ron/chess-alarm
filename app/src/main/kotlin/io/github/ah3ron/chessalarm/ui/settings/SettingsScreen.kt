@@ -7,6 +7,8 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,11 +55,12 @@ import io.github.ah3ron.chessalarm.R
 import io.github.ah3ron.chessalarm.alarm.AlarmNotification
 import io.github.ah3ron.chessalarm.chess.Board
 import io.github.ah3ron.chessalarm.data.BoardTheme
+import io.github.ah3ron.chessalarm.data.PieceSet
 import io.github.ah3ron.chessalarm.data.ThemeMode
 import io.github.ah3ron.chessalarm.ui.components.ChessBoard
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -186,6 +190,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                             errorSquares = emptyList(),
                             anim = null,
                             boardTheme = settings.boardTheme,
+                            pieceSet = settings.pieceSet,
                             showCoordinates = settings.showCoordinates,
                             animationsEnabled = false,
                             hapticsEnabled = false,
@@ -197,19 +202,31 @@ fun SettingsScreen(onBack: () -> Unit) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Text("Board theme", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        BoardTheme.entries.forEachIndexed { index, theme ->
-                            SegmentedButton(
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BoardTheme.entries.forEach { theme ->
+                            FilterChip(
                                 selected = settings.boardTheme == theme,
                                 onClick = { viewModel.setBoardTheme(theme) },
-                                shape =
-                                    SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = BoardTheme.entries.size,
-                                    ),
-                            ) {
-                                Text(theme.label)
-                            }
+                                label = { Text(theme.label) },
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text("Piece set", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PieceSet.entries.forEach { set ->
+                            FilterChip(
+                                selected = settings.pieceSet == set,
+                                onClick = { viewModel.setPieceSet(set) },
+                                label = { Text(set.label) },
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.height(12.dp))

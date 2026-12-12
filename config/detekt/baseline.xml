@@ -9,12 +9,12 @@
     <ID>CyclomaticComplexMethod:Board.kt$Board$private fun isAttacked( sq: Int, by: Side, ): Boolean</ID>
     <ID>CyclomaticComplexMethod:Board.kt$Board$private fun pseudoMoves(): List&lt;Move&gt;</ID>
     <ID>CyclomaticComplexMethod:Board.kt$Board.Companion$fun fromFen(fen: String): Board</ID>
-    <ID>CyclomaticComplexMethod:ChessBoard.kt$@Composable fun ChessBoard( pieces: List&lt;Piece?&gt;, flipped: Boolean, selected: Int?, lastMove: Move?, legalTargets: Set&lt;Int&gt;, errorSquares: List&lt;Int&gt;, anim: BoardAnim?, boardTheme: BoardTheme, showCoordinates: Boolean, animationsEnabled: Boolean, hapticsEnabled: Boolean, onSquareTap: (Int) -&gt; Unit, onPieceDrop: (from: Int, to: Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>CyclomaticComplexMethod:ChessBoard.kt$@Composable fun ChessBoard( pieces: List&lt;Piece?&gt;, flipped: Boolean, selected: Int?, lastMove: Move?, legalTargets: Set&lt;Int&gt;, errorSquares: List&lt;Int&gt;, anim: BoardAnim?, boardTheme: BoardTheme, pieceSet: PieceSet = PieceSet.CLASSIC, showCoordinates: Boolean, animationsEnabled: Boolean, hapticsEnabled: Boolean, onSquareTap: (Int) -&gt; Unit, onPieceDrop: (from: Int, to: Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>CyclomaticComplexMethod:RingViewModel.kt$RingViewModel$private fun handleInput( square: Int, forcedFrom: Int?, )</ID>
-    <ID>LongMethod:ChessBoard.kt$@Composable fun ChessBoard( pieces: List&lt;Piece?&gt;, flipped: Boolean, selected: Int?, lastMove: Move?, legalTargets: Set&lt;Int&gt;, errorSquares: List&lt;Int&gt;, anim: BoardAnim?, boardTheme: BoardTheme, showCoordinates: Boolean, animationsEnabled: Boolean, hapticsEnabled: Boolean, onSquareTap: (Int) -&gt; Unit, onPieceDrop: (from: Int, to: Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
+    <ID>LongMethod:ChessBoard.kt$@Composable fun ChessBoard( pieces: List&lt;Piece?&gt;, flipped: Boolean, selected: Int?, lastMove: Move?, legalTargets: Set&lt;Int&gt;, errorSquares: List&lt;Int&gt;, anim: BoardAnim?, boardTheme: BoardTheme, pieceSet: PieceSet = PieceSet.CLASSIC, showCoordinates: Boolean, animationsEnabled: Boolean, hapticsEnabled: Boolean, onSquareTap: (Int) -&gt; Unit, onPieceDrop: (from: Int, to: Int) -&gt; Unit, modifier: Modifier = Modifier, )</ID>
     <ID>LongMethod:EditAlarmScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun EditAlarmScreen( alarmId: Long, onDone: () -&gt; Unit, )</ID>
     <ID>LongMethod:RingScreen.kt$@Composable fun RingScreen( viewModel: RingViewModel, onDismiss: () -&gt; Unit, onSnooze: (minutes: Int) -&gt; Unit, )</ID>
-    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class) @Composable fun SettingsScreen(onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:SettingsScreen.kt$@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class) @Composable fun SettingsScreen(onBack: () -&gt; Unit)</ID>
     <ID>LoopWithTooManyJumpStatements:Board.kt$Board$for</ID>
     <ID>LoopWithTooManyJumpStatements:ChessBoard.kt$while</ID>
     <ID>MagicNumber:AlarmScheduler.kt$AlarmScheduler$10</ID>

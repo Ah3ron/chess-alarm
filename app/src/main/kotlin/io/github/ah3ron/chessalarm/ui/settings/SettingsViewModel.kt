@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.ah3ron.chessalarm.ChessAlarmApp
 import io.github.ah3ron.chessalarm.data.AppSettings
 import io.github.ah3ron.chessalarm.data.BoardTheme
+import io.github.ah3ron.chessalarm.data.PieceSet
 import io.github.ah3ron.chessalarm.data.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,10 @@ class SettingsViewModel(
 
     fun setBoardTheme(theme: BoardTheme) {
         viewModelScope.launch { container.settingsRepository.setBoardTheme(theme) }
+    }
+
+    fun setPieceSet(set: PieceSet) {
+        viewModelScope.launch { container.settingsRepository.setPieceSet(set) }
     }
 
     fun setShowCoordinates(enabled: Boolean) {

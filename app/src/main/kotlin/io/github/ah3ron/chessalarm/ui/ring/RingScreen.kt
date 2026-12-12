@@ -232,6 +232,7 @@ fun RingScreen(
                                     errorSquares = state.errorSquares,
                                     anim = state.anim,
                                     boardTheme = settings.boardTheme,
+                                    pieceSet = settings.pieceSet,
                                     showCoordinates = settings.showCoordinates,
                                     animationsEnabled = settings.animationsEnabled,
                                     hapticsEnabled = settings.hapticsEnabled,

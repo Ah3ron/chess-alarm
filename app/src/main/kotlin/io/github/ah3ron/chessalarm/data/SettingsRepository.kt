@@ -33,6 +33,7 @@ data class AppSettings(
     val alarmVolume: Float = 1f,
     val volumeRamp: Boolean = false,
     val boardTheme: BoardTheme = BoardTheme.MATERIAL_YOU,
+    val pieceSet: PieceSet = PieceSet.CLASSIC,
     val showCoordinates: Boolean = true,
     val animationsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
@@ -46,6 +47,7 @@ class SettingsRepository(
     private val alarmVolumeKey = floatPreferencesKey("alarm_volume")
     private val volumeRampKey = booleanPreferencesKey("volume_ramp")
     private val boardThemeKey = stringPreferencesKey("board_theme")
+    private val pieceSetKey = stringPreferencesKey("piece_set")
     private val showCoordinatesKey = booleanPreferencesKey("show_coordinates")
     private val animationsKey = booleanPreferencesKey("animations_enabled")
     private val hapticsKey = booleanPreferencesKey("haptics_enabled")
@@ -62,6 +64,7 @@ class SettingsRepository(
                 alarmVolume = prefs[alarmVolumeKey] ?: DEFAULT_ALARM_VOLUME,
                 volumeRamp = prefs[volumeRampKey] ?: false,
                 boardTheme = BoardTheme.fromId(prefs[boardThemeKey]),
+                pieceSet = PieceSet.fromId(prefs[pieceSetKey]),
                 showCoordinates = prefs[showCoordinatesKey] ?: true,
                 animationsEnabled = prefs[animationsKey] ?: true,
                 hapticsEnabled = prefs[hapticsKey] ?: true,
@@ -82,6 +85,10 @@ class SettingsRepository(
 
     suspend fun setBoardTheme(theme: BoardTheme) {
         context.dataStore.edit { it[boardThemeKey] = theme.id }
+    }
+
+    suspend fun setPieceSet(set: PieceSet) {
+        context.dataStore.edit { it[pieceSetKey] = set.id }
     }
 
     suspend fun setShowCoordinates(enabled: Boolean) {

@@ -49,6 +49,6 @@ Some vendors (Xiaomi, Huawei, etc.) aggressively kill background apps. For relia
 ## Credits & licenses
 
 - **Chess puzzles**: [Lichess puzzle database](https://database.lichess.org/#puzzles), CC0 1.0
-- **Chess pieces**: [Vector Chess Pieces by RhosGFX](https://rhosgfx.itch.io/vector-chess-pieces) (George Gloyens), CC0 1.0
+- **Chess pieces and boards**: [Vector Chess Pieces by RhosGFX](https://rhosgfx.itch.io/vector-chess-pieces) (George Gloyens), CC0 — five piece sets and the Brown/Green/Blue board images 1.0
 - **Music**: Kimiko Ishizaka — [Open Goldberg Variations](https://opengoldbergvariations.org) & Open Well-Tempered Clavier, CC0 1.0
 - **Code**: MIT — see [LICENSE](LICENSE)

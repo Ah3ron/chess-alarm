@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Five chess piece sets (Classic, Outline, Wood, Wood outline, Flat) and three board pictures (Brown, Green, Blue) from RhosGFX, with pickers in Settings → Chess board.
 - Test alarm: a button in the alarm editor that rings right away with the edited settings (no scheduling, nothing persisted).
 - The alarm always sounds from the built-in loudspeaker, even when headphones are connected.
 - Live board preview in Settings that follows the board theme and coordinate toggles.

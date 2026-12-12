@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -31,20 +33,20 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import io.github.ah3ron.chessalarm.R
 import io.github.ah3ron.chessalarm.chess.Move
 import io.github.ah3ron.chessalarm.chess.Piece
-import io.github.ah3ron.chessalarm.chess.PieceType
-import io.github.ah3ron.chessalarm.chess.Side
 import io.github.ah3ron.chessalarm.chess.Squares
 import io.github.ah3ron.chessalarm.data.BoardTheme
+import io.github.ah3ron.chessalarm.data.PieceSet
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -73,6 +75,18 @@ fun BoardTheme.colors(): BoardColors {
                 accent = scheme.tertiary,
                 coordinate = scheme.onSurface.copy(alpha = 0.75f),
                 error = scheme.error,
+            )
+        }
+
+        BoardTheme.BROWN, BoardTheme.GREEN, BoardTheme.BLUE -> {
+            // Image boards paint their own squares; these colors only drive
+            // highlights, move dots and coordinate labels on top of the picture.
+            BoardColors(
+                lightSquare = Color.Transparent,
+                darkSquare = Color.Transparent,
+                accent = Color(0xFFFFD54F),
+                coordinate = Color.White.copy(alpha = 0.9f),
+                error = Color(0xFFCC3311),
             )
         }
 
@@ -114,29 +128,6 @@ data class BoardAnim(
     val captured: CapturedPiece? = null,
     val rook: Move? = null,
 )
-
-private val WHITE_RES =
-    mapOf(
-        PieceType.KING to R.drawable.piece_wk,
-        PieceType.QUEEN to R.drawable.piece_wq,
-        PieceType.ROOK to R.drawable.piece_wr,
-        PieceType.BISHOP to R.drawable.piece_wb,
-        PieceType.KNIGHT to R.drawable.piece_wn,
-        PieceType.PAWN to R.drawable.piece_wp,
-    )
-
-private val BLACK_RES =
-    mapOf(
-        PieceType.KING to R.drawable.piece_bk,
-        PieceType.QUEEN to R.drawable.piece_bq,
-        PieceType.ROOK to R.drawable.piece_br,
-        PieceType.BISHOP to R.drawable.piece_bb,
-        PieceType.KNIGHT to R.drawable.piece_bn,
-        PieceType.PAWN to R.drawable.piece_bp,
-    )
-
-private fun pieceRes(piece: Piece): Int =
-    if (piece.side == Side.WHITE) WHITE_RES.getValue(piece.type) else BLACK_RES.getValue(piece.type)
 
 private val FILES = charArrayOf('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h')
 
@@ -202,6 +193,7 @@ fun ChessBoard(
     errorSquares: List<Int>,
     anim: BoardAnim?,
     boardTheme: BoardTheme,
+    pieceSet: PieceSet = PieceSet.CLASSIC,
     showCoordinates: Boolean,
     animationsEnabled: Boolean,
     hapticsEnabled: Boolean,
@@ -210,6 +202,7 @@ fun ChessBoard(
     modifier: Modifier = Modifier,
 ) {
     val colors = boardTheme.colors()
+    val boardImage = boardTheme.imageRes?.let { ImageBitmap.imageResource(it) }
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer(cacheSize = 32)
@@ -313,17 +306,25 @@ fun ChessBoard(
             // ---- Squares, highlights, dots, coordinates ----
             Canvas(modifier = Modifier.matchParentSize()) {
                 val square = size.width / 8f
+                if (boardImage != null) {
+                    drawImage(
+                        image = boardImage,
+                        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                    )
+                }
                 for (rank in 0..7) {
                     for (file in 0..7) {
                         val squareIndex = rank * 8 + file
                         val col = if (flipped) 7 - file else file
                         val row = if (flipped) rank else 7 - rank
                         val topLeft = Offset(col * square, row * square)
-                        drawRect(
-                            color = if ((rank + file) % 2 == 0) colors.lightSquare else colors.darkSquare,
-                            topLeft = topLeft,
-                            size = Size(square, square),
-                        )
+                        if (boardImage == null) {
+                            drawRect(
+                                color = if ((rank + file) % 2 == 0) colors.lightSquare else colors.darkSquare,
+                                topLeft = topLeft,
+                                size = Size(square, square),
+                            )
+                        }
                         when (squareIndex) {
                             in errorSquares -> {
                                 drawRect(
@@ -373,7 +374,19 @@ fun ChessBoard(
                 }
 
                 if (showCoordinates) {
-                    val style = TextStyle(fontSize = (square * 0.17f).toSp(), color = colors.coordinate)
+                    val style =
+                        TextStyle(
+                            fontSize = (square * 0.17f).toSp(),
+                            color = colors.coordinate,
+                            // Soft shadow keeps labels readable on any part of
+                            // an image board.
+                            shadow =
+                                if (boardImage != null) {
+                                    Shadow(color = Color.Black.copy(alpha = 0.6f), blurRadius = 6f)
+                                } else {
+                                    null
+                                },
+                        )
                     for (i in 0..7) {
                         val fileLetter = if (flipped) FILES[7 - i] else FILES[i]
                         val rankNumber = if (flipped) i + 1 else 8 - i
@@ -407,6 +420,7 @@ fun ChessBoard(
                 if (animCaptured != null && sq == animCaptured.square) return@forEachIndexed
                 PieceImage(
                     piece = piece,
+                    pieceSet = pieceSet,
                     offsetPx = squareOffset(sq, flipped, squarePx),
                     sizeDp = squareDp,
                     scale = if (sq == selected) SELECTED_SCALE else 1f,
@@ -417,6 +431,7 @@ fun ChessBoard(
             if (animCaptured != null) {
                 PieceImage(
                     piece = animCaptured.piece,
+                    pieceSet = pieceSet,
                     offsetPx = squareOffset(animCaptured.square, flipped, squarePx),
                     sizeDp = squareDp,
                     alpha = (1f - moveProgress.value).coerceIn(0f, 1f),
@@ -427,6 +442,7 @@ fun ChessBoard(
             if (animMove != null && pieces[animMove.to] != null) {
                 PieceImage(
                     piece = pieces[animMove.to]!!,
+                    pieceSet = pieceSet,
                     offsetPx =
                         lerpSquareOffset(
                             animMove.from,
@@ -441,6 +457,7 @@ fun ChessBoard(
             if (animRook != null && pieces[animRook.to] != null) {
                 PieceImage(
                     piece = pieces[animRook.to]!!,
+                    pieceSet = pieceSet,
                     offsetPx =
                         lerpSquareOffset(
                             animRook.from,
@@ -457,6 +474,7 @@ fun ChessBoard(
             if (dragPiece != null) {
                 PieceImage(
                     piece = dragPiece,
+                    pieceSet = pieceSet,
                     offsetPx = dragPos - Offset(squarePx / 2f, squarePx / 2f),
                     sizeDp = squareDp,
                     scale = DRAG_SCALE,
@@ -470,13 +488,14 @@ fun ChessBoard(
 @Composable
 private fun PieceImage(
     piece: Piece,
+    pieceSet: PieceSet,
     offsetPx: Offset,
     sizeDp: Dp,
     scale: Float = 1f,
     alpha: Float = 1f,
 ) {
     Image(
-        painter = painterResource(pieceRes(piece)),
+        painter = painterResource(pieceSet.resFor(piece)),
         contentDescription = null,
         modifier =
             Modifier
