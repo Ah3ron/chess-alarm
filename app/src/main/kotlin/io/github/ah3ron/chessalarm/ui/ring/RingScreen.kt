@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -150,7 +152,11 @@ fun RingScreen(
             )
             LinearProgressIndicator(
                 progress = {
-                    if (state.finished) 1f else state.puzzleIndex / state.totalPuzzles.toFloat()
+                    if (state.finished) {
+                        1f
+                    } else {
+                        state.results.count { it } / state.totalPuzzles.toFloat()
+                    }
                 },
                 modifier =
                     Modifier
@@ -262,16 +268,12 @@ fun RingScreen(
 /** Label above the progress bar: live progress or the final score. */
 private fun progressLabel(state: RingViewModel.UiState): String =
     when {
-        state.finished && state.results.any { !it } -> {
-            "Solved ${state.results.count { it }} of ${state.results.size}"
-        }
-
         state.finished -> {
             "All puzzles solved"
         }
 
         else -> {
-            "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}"
+            "Puzzle ${state.results.count { it } + 1} of ${state.totalPuzzles}"
         }
     }
 
@@ -310,18 +312,20 @@ private fun FinishedContent(results: List<Boolean>) {
 }
 
 /** Per-puzzle results under the progress bar: green check, red cross, grey pending dot. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PuzzleHistoryRow(
     results: List<Boolean>,
     total: Int,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(
+    FlowRow(
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        repeat(total) { index ->
+        val slots = maxOf(results.size, total)
+        repeat(slots) { index ->
             when (results.getOrNull(index)) {
                 true -> {
                     Icon(

@@ -48,13 +48,12 @@ class RingViewModel(
         val legalTargets: Set<Int> = emptySet(),
         val errorSquares: List<Int> = emptyList(),
         val anim: BoardAnim? = null,
-        val puzzleIndex: Int = 0,
-        val totalPuzzles: Int = 1,
-        /** One entry per finished puzzle: true = solved, false = failed. */
-        val results: List<Boolean> = emptyList(),
         val heading: String = "",
         val subheading: String = "",
         val replyPending: Boolean = false,
+        val totalPuzzles: Int = 1,
+        /** One entry per attempt: true = solved, false = failed. */
+        val results: List<Boolean> = emptyList(),
         val finished: Boolean = false,
     )
 
@@ -63,8 +62,7 @@ class RingViewModel(
     private val tier = PuzzleTier.fromOrdinal(difficultyOrdinal)
     private val totalPuzzles = puzzleCount.coerceIn(1, MAX_PUZZLES)
 
-    private var puzzles: List<Puzzle> = emptyList()
-    private var puzzleIndex = 0
+    private val usedIds = mutableSetOf<String>()
     private var board: Board? = null
     private var expectedMoves: List<String> = emptyList()
     private var expectedIndex = 0
@@ -80,17 +78,25 @@ class RingViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
-            val used = mutableSetOf<String>()
-            puzzles =
-                (0 until totalPuzzles)
-                    .mapNotNull { puzzleRepository.randomPuzzle(tier, used).also { it?.let { p -> used.add(p.id) } } }
-            if (puzzles.isEmpty()) {
+            val first = drawPuzzle()
+            if (first == null) {
                 // Asset missing or empty: never trap the user in the alarm.
                 _state.update { it.copy(loaded = true, finished = true, heading = "Ready") }
-                return@launch
+            } else {
+                withContext(Dispatchers.Main) { startPuzzle(first) }
             }
-            withContext(Dispatchers.Main) { startPuzzle(0) }
         }
+    }
+
+    /** Draws a random puzzle not used in this session yet; resets the pool if it runs dry. */
+    private fun drawPuzzle(): Puzzle? {
+        var next = puzzleRepository.randomPuzzle(tier, usedIds)
+        if (next == null) {
+            usedIds.clear()
+            next = puzzleRepository.randomPuzzle(tier, usedIds)
+        }
+        next?.let { usedIds.add(it.id) }
+        return next
     }
 
     /** Tap on a square: selects a piece or attempts a move from the current selection. */
@@ -260,17 +266,19 @@ class RingViewModel(
         transitionJob =
             viewModelScope.launch(Dispatchers.Default) {
                 delay(if (afterSolved) SOLVED_DELAY_MS else FAILED_DELAY_MS)
-                if (puzzleIndex + 1 >= puzzles.size) {
+                // The alarm ends once the required number of puzzles has been
+                // solved CORRECTLY; failed attempts simply bring a new puzzle.
+                val solvedCount = _state.value.results.count { it }
+                val next = if (solvedCount < totalPuzzles) drawPuzzle() else null
+                if (next == null) {
                     _state.update { it.copy(replyPending = false, finished = true) }
                 } else {
-                    startPuzzle(puzzleIndex + 1)
+                    withContext(Dispatchers.Main) { startPuzzle(next) }
                 }
             }
     }
 
-    private fun startPuzzle(index: Int) {
-        puzzleIndex = index
-        val puzzle = puzzles[index]
+    private fun startPuzzle(puzzle: Puzzle) {
         val freshBoard = Board.fromFen(puzzle.fen)
         // Lichess solutions start with the opponent's blunder; apply it so the
         // user faces the position with the winning side to move.
@@ -293,7 +301,6 @@ class RingViewModel(
                 legalTargets = emptySet(),
                 errorSquares = emptyList(),
                 anim = null,
-                puzzleIndex = index,
                 replyPending = false,
                 heading = "$sideName to move",
                 subheading = "Mate in ${puzzle.mateIn} · rating ${puzzle.rating}",

@@ -31,6 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The ringing screen closes itself shortly after all puzzles are done instead of waiting for a tap.
 - A legal but wrong move now fails the puzzle and the session continues with the next one (illegal taps still just flash); the finished screen reports how many puzzles were solved.
 - The ringing screen shows the result of every puzzle under the progress bar: a green check for solved, a red cross for failed, a grey dot for the ones still ahead.
+- Failed puzzles no longer count towards the alarm: new puzzles keep coming until the required number is solved correctly, then the screen closes.
 
 ## [0.2.0] - 2026-12-12
 
