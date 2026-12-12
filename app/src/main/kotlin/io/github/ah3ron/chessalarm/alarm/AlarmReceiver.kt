@@ -64,7 +64,14 @@ class AlarmReceiver : BroadcastReceiver() {
                     .getSystemService(android.app.NotificationManager::class.java)
                     .notify(
                         AlarmNotification.RINGING_NOTIFICATION_ID,
-                        AlarmNotification.ringing(appContext, alarm.id, title, text),
+                        AlarmNotification.ringing(
+                            appContext,
+                            alarm.id,
+                            title,
+                            text,
+                            alarm.difficulty,
+                            alarm.puzzleCount,
+                        ),
                     )
 
                 val serviceIntent =

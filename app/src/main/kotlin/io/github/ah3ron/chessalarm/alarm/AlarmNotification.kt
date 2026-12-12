@@ -41,11 +41,15 @@ object AlarmNotification {
         alarmId: Long,
         title: String,
         text: String,
+        difficulty: Int,
+        puzzleCount: Int,
     ): android.app.Notification {
         val fullScreenIntent =
             Intent(context, RingActivity::class.java)
                 .setAction(RingActivity.ACTION_RING)
                 .putExtra(RingtoneService.EXTRA_ALARM_ID, alarmId)
+                .putExtra(RingtoneService.EXTRA_DIFFICULTY, difficulty)
+                .putExtra(RingtoneService.EXTRA_PUZZLE_COUNT, puzzleCount)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val fullScreenPendingIntent =
             PendingIntent.getActivity(

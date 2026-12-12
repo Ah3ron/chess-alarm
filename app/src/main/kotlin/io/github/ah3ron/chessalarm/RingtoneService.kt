@@ -57,6 +57,8 @@ class RingtoneService : Service() {
                     text = intent.getStringExtra(EXTRA_TEXT) ?: "",
                     ringtoneId = intent.getStringExtra(EXTRA_RINGTONE_ID).orEmpty(),
                     vibrate = intent.getBooleanExtra(EXTRA_VIBRATE, true),
+                    difficulty = intent.getIntExtra(EXTRA_DIFFICULTY, 0),
+                    puzzleCount = intent.getIntExtra(EXTRA_PUZZLE_COUNT, 1),
                 )
             }
 
@@ -80,10 +82,12 @@ class RingtoneService : Service() {
         text: String,
         ringtoneId: String,
         vibrate: Boolean,
+        difficulty: Int,
+        puzzleCount: Int,
     ) {
         startForeground(
             AlarmNotification.RINGING_NOTIFICATION_ID,
-            AlarmNotification.ringing(this, alarmId, title, text),
+            AlarmNotification.ringing(this, alarmId, title, text, difficulty, puzzleCount),
         )
         if (ringing) return
         ringing = true
