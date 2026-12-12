@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Built-in board themes (Material You, Classic, Dark) had light and dark squares swapped: a1 was painted light instead of dark.
 - The ringing screen spacing: the clock keeps a comfortable gap from the top edge, and the board sits right under the puzzle text instead of floating far below it.
 - The ringing screen closes itself shortly after all puzzles are done instead of waiting for a tap.
+- A legal but wrong move now fails the puzzle and the session continues with the next one (illegal taps still just flash); the finished screen reports how many puzzles were solved.
 
 ## [0.2.0] - 2026-12-12
 

@@ -140,12 +140,7 @@ fun RingScreen(
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text =
-                    if (state.finished) {
-                        "All puzzles solved"
-                    } else {
-                        "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}"
-                    },
+                text = progressLabel(state),
                 style = MaterialTheme.typography.labelMedium,
                 color = scheme.onSurface.copy(alpha = 0.9f),
             )
@@ -173,21 +168,7 @@ fun RingScreen(
                     }
 
                     state.finished -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                tint = scheme.primary,
-                                modifier = Modifier.size(96.dp),
-                            )
-                            Text(
-                                text = "Solved! You can dismiss the alarm.",
-                                style = MaterialTheme.typography.headlineSmall,
-                            )
-                        }
+                        FinishedContent(results = state.results)
                     }
 
                     else -> {
@@ -207,12 +188,7 @@ fun RingScreen(
                                     color = scheme.onSurface.copy(alpha = 0.9f),
                                 )
                                 Text(
-                                    text =
-                                        when {
-                                            state.errorSquares.isNotEmpty() -> "Not that move — try again"
-                                            state.replyPending -> "Hold on…"
-                                            else -> "Tap a piece, then its destination"
-                                        },
+                                    text = hintLabel(state),
                                     style = MaterialTheme.typography.bodySmall,
                                     color =
                                         if (state.errorSquares.isNotEmpty()) {
@@ -275,6 +251,56 @@ fun RingScreen(
                 }
             }
         }
+    }
+}
+
+/** Label above the progress bar: live progress or the final score. */
+private fun progressLabel(state: RingViewModel.UiState): String =
+    when {
+        state.finished && state.results.any { !it } -> {
+            "Solved ${state.results.count { it }} of ${state.results.size}"
+        }
+
+        state.finished -> {
+            "All puzzles solved"
+        }
+
+        else -> {
+            "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}"
+        }
+    }
+
+/** Hint under the puzzle heading: what the user is expected to do now. */
+private fun hintLabel(state: RingViewModel.UiState): String =
+    when {
+        state.errorSquares.isNotEmpty() -> "Not that move — next puzzle"
+        state.replyPending -> "Hold on…"
+        else -> "Tap a piece, then its destination"
+    }
+
+/** Full "session over" state: a big check plus a short summary. */
+@Composable
+private fun FinishedContent(results: List<Boolean>) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = null,
+            tint = scheme.primary,
+            modifier = Modifier.size(96.dp),
+        )
+        Text(
+            text =
+                if (results.isEmpty() || results.all { it }) {
+                    "Solved! You can dismiss the alarm."
+                } else {
+                    "Solved ${results.count { it }} of ${results.size}."
+                },
+            style = MaterialTheme.typography.headlineSmall,
+        )
     }
 }
 

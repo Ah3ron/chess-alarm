@@ -50,6 +50,8 @@ class RingViewModel(
         val anim: BoardAnim? = null,
         val puzzleIndex: Int = 0,
         val totalPuzzles: Int = 1,
+        /** One entry per finished puzzle: true = solved, false = failed. */
+        val results: List<Boolean> = emptyList(),
         val heading: String = "",
         val subheading: String = "",
         val replyPending: Boolean = false,
@@ -185,6 +187,8 @@ class RingViewModel(
                 candidates.firstOrNull { it.promotion == null }
             }
         if (chosen == null || chosen.uci() != expectedUci) {
+            // Legal but not the expected move: flash the squares, the puzzle
+            // is failed and the session moves on to the next one.
             _state.update {
                 it.copy(
                     selected = if (deselectOnFail) null else it.selected,
@@ -192,6 +196,7 @@ class RingViewModel(
                     errorSquares = listOf(from, to),
                 )
             }
+            advance(afterSolved = false)
             return
         }
 
@@ -199,7 +204,7 @@ class RingViewModel(
         _state.update { it.copy(selected = null, legalTargets = emptySet(), errorSquares = emptyList()) }
         expectedIndex++
         if (expectedIndex >= expectedMoves.size) {
-            advanceAfterSolved()
+            advance(afterSolved = true)
         } else {
             scheduleEngineReply()
         }
@@ -248,11 +253,13 @@ class RingViewModel(
             }
     }
 
-    private fun advanceAfterSolved() {
-        _state.update { it.copy(replyPending = true) }
+    private fun advance(afterSolved: Boolean) {
+        _state.update {
+            it.copy(replyPending = true, results = it.results + afterSolved)
+        }
         transitionJob =
             viewModelScope.launch(Dispatchers.Default) {
-                delay(SOLVED_DELAY_MS)
+                delay(if (afterSolved) SOLVED_DELAY_MS else FAILED_DELAY_MS)
                 if (puzzleIndex + 1 >= puzzles.size) {
                     _state.update { it.copy(replyPending = false, finished = true) }
                 } else {
@@ -303,6 +310,7 @@ class RingViewModel(
         const val MAX_PUZZLES = 5
         private const val REPLY_DELAY_MS = 600L
         private const val SOLVED_DELAY_MS = 900L
+        private const val FAILED_DELAY_MS = 1_000L
 
         fun factory(
             application: Application,
