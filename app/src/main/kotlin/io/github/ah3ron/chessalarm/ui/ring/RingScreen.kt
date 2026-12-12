@@ -79,6 +79,15 @@ fun RingScreen(
             SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMs))
         }
 
+    // When every puzzle is done the screen closes itself after a short pause,
+    // so the "finished" state is still visible before the alarm dismisses.
+    LaunchedEffect(state.finished) {
+        if (state.finished) {
+            delay(AUTO_DISMISS_DELAY_MS)
+            onDismiss()
+        }
+    }
+
     // Entrance: fade in with a gentle zoom.
     val entrance = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
@@ -132,7 +141,7 @@ fun RingScreen(
             Spacer(Modifier.height(12.dp))
             Text(
                 text =
-                    if (state.solvedAll) {
+                    if (state.finished) {
                         "All puzzles solved"
                     } else {
                         "Puzzle ${state.puzzleIndex + 1} of ${state.totalPuzzles}"
@@ -142,7 +151,7 @@ fun RingScreen(
             )
             LinearProgressIndicator(
                 progress = {
-                    if (state.solvedAll) 1f else state.puzzleIndex / state.totalPuzzles.toFloat()
+                    if (state.finished) 1f else state.puzzleIndex / state.totalPuzzles.toFloat()
                 },
                 modifier =
                     Modifier
@@ -163,7 +172,7 @@ fun RingScreen(
                         CircularProgressIndicator()
                     }
 
-                    state.solvedAll -> {
+                    state.finished -> {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -259,10 +268,10 @@ fun RingScreen(
                 }
                 Button(
                     onClick = onDismiss,
-                    enabled = state.solvedAll,
+                    enabled = state.finished,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(if (state.solvedAll) "Dismiss" else "Solve to dismiss")
+                    Text(if (state.finished) "Dismiss" else "Solve to dismiss")
                 }
             }
         }
@@ -289,3 +298,4 @@ private fun PulsingGlow(glowAlpha: Float) {
 }
 
 private const val SNOOZE_MINUTES = 10
+private const val AUTO_DISMISS_DELAY_MS = 1_600L

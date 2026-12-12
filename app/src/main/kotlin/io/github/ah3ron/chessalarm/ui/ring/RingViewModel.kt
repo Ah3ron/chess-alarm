@@ -53,7 +53,7 @@ class RingViewModel(
         val heading: String = "",
         val subheading: String = "",
         val replyPending: Boolean = false,
-        val solvedAll: Boolean = false,
+        val finished: Boolean = false,
     )
 
     private val puzzleRepository = ChessAlarmApp.container(application).puzzleRepository
@@ -84,7 +84,7 @@ class RingViewModel(
                     .mapNotNull { puzzleRepository.randomPuzzle(tier, used).also { it?.let { p -> used.add(p.id) } } }
             if (puzzles.isEmpty()) {
                 // Asset missing or empty: never trap the user in the alarm.
-                _state.update { it.copy(loaded = true, solvedAll = true, heading = "Ready") }
+                _state.update { it.copy(loaded = true, finished = true, heading = "Ready") }
                 return@launch
             }
             withContext(Dispatchers.Main) { startPuzzle(0) }
@@ -106,7 +106,7 @@ class RingViewModel(
     ) {
         val currentBoard = board ?: return
         val state = _state.value
-        if (!state.loaded || state.solvedAll || state.replyPending) return
+        if (!state.loaded || state.finished || state.replyPending) return
         if (expectedIndex % 2 != 0) return // engine is about to reply
 
         if (forcedFrom != null) {
@@ -254,7 +254,7 @@ class RingViewModel(
             viewModelScope.launch(Dispatchers.Default) {
                 delay(SOLVED_DELAY_MS)
                 if (puzzleIndex + 1 >= puzzles.size) {
-                    _state.update { it.copy(replyPending = false, solvedAll = true) }
+                    _state.update { it.copy(replyPending = false, finished = true) }
                 } else {
                     startPuzzle(puzzleIndex + 1)
                 }
