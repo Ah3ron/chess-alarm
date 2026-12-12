@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.ah3ron.chessalarm.ChessAlarmApp
+import io.github.ah3ron.chessalarm.R
 import io.github.ah3ron.chessalarm.RingtoneService
 import io.github.ah3ron.chessalarm.data.RingtoneCatalog
 import kotlinx.coroutines.CoroutineScope

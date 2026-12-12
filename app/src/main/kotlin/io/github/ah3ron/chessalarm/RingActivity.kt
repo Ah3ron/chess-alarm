@@ -20,6 +20,10 @@ class RingActivity : ComponentActivity() {
 
     private var alarmId = -1L
 
+    companion object {
+        const val ACTION_RING = "io.github.ah3ron.chessalarm.action.RING"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         alarmId = intent.getLongExtra(RingtoneService.EXTRA_ALARM_ID, -1L)
