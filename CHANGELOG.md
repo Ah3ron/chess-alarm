@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Live board preview in Settings that follows the board theme and coordinate toggles.
 - GitHub project link in Settings → About.
 
+### Changed
+
+- The ringing notification now stays quiet in the background tray instead of popping up as a heads-up banner; the full-screen alarm screen still appears on its own.
+
 ### Fixed
 
 - Selecting more than one puzzle per alarm now works: the ring screen received no puzzle count and always asked for a single puzzle.

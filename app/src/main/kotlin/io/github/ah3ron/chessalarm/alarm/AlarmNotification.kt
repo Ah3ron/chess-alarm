@@ -12,7 +12,11 @@ import io.github.ah3ron.chessalarm.RingActivity
 import io.github.ah3ron.chessalarm.RingtoneService
 
 object AlarmNotification {
-    const val CHANNEL_ID = "alarms"
+    // v2: the first channel was created with IMPORTANCE_HIGH, which made the
+    // ringing notification pop up as a heads-up banner. Importance is fixed
+    // once a channel exists, so ringing notifications moved to a quieter one.
+    const val CHANNEL_ID = "alarms_v2"
+    const val LEGACY_CHANNEL_ID = "alarms"
     const val RINGING_NOTIFICATION_ID = 1001
 
     private const val REQUEST_FULL_SCREEN = 3001
@@ -33,11 +37,16 @@ object AlarmNotification {
         }
 
     fun createChannel(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        // Drop the old loud channel so it disappears from system settings.
+        manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
         val channel =
             NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.notification_channel_alarms),
-                NotificationManager.IMPORTANCE_HIGH,
+                // The ring screen and the service make noise themselves; the
+                // notification must stay quiet in the background tray.
+                NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = context.getString(R.string.notification_channel_alarms_description)
                 // The ringtone service plays sound and vibrates itself; a channel
@@ -46,7 +55,7 @@ object AlarmNotification {
                 enableVibration(false)
                 lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
             }
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        manager.createNotificationChannel(channel)
     }
 
     /** The heads-up / full-screen "ringing now" notification. */
@@ -82,7 +91,7 @@ object AlarmNotification {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             // When the full-screen permission is revoked (Android 14+), the
             // notification falls back to heads-up; tapping it must still open
