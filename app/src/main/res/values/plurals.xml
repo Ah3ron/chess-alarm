@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="ringing_text">
+        <item quantity="one">Solve %d chess puzzle to dismiss</item>
+        <item quantity="other">Solve %d chess puzzles to dismiss</item>
+    </plurals>
+</resources>

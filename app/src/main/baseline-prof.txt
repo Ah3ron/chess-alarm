@@ -1,0 +1,3 @@
+# Startup profile for the app's own code (API 31+, ART-optimized).
+HSPLio/github/ah3ron/chessalarm/**->**(**)**L
+Lio/github/ah3ron/chessalarm/**->**(**)**L

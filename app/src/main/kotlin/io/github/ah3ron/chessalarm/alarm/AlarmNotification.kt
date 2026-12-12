@@ -1,0 +1,79 @@
+package io.github.ah3ron.chessalarm.alarm
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import io.github.ah3ron.chessalarm.R
+import io.github.ah3ron.chessalarm.RingActivity
+import io.github.ah3ron.chessalarm.RingtoneService
+
+object AlarmNotification {
+
+    const val CHANNEL_ID = "alarms"
+    const val RINGING_NOTIFICATION_ID = 1001
+
+    private const val REQUEST_FULL_SCREEN = 3001
+    private const val REQUEST_SNOOZE = 3002
+    private const val REQUEST_DISMISS = 3003
+
+    fun createChannel(context: Context) {
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            context.getString(R.string.notification_channel_alarms),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(R.string.notification_channel_alarms_description)
+            // The ringtone service plays sound and vibrates itself; a channel
+            // sound would double up and be uncontrolled.
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    /** The heads-up / full-screen "ringing now" notification. */
+    fun ringing(context: Context, alarmId: Long, title: String, text: String): android.app.Notification {
+        val fullScreenIntent = Intent(context, RingActivity::class.java)
+            .setAction(RingActivity.ACTION_RING)
+            .putExtra(RingtoneService.EXTRA_ALARM_ID, alarmId)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_FULL_SCREEN,
+            fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        return NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_stat_pawn)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
+            .addAction(0, context.getString(R.string.action_snooze), serviceAction(context, REQUEST_SNOOZE, RingtoneService.ACTION_SNOOZE, alarmId))
+            .addAction(0, context.getString(R.string.action_dismiss), serviceAction(context, REQUEST_DISMISS, RingtoneService.ACTION_STOP, alarmId))
+            .build()
+    }
+
+    private fun serviceAction(
+        context: Context,
+        requestCode: Int,
+        action: String,
+        alarmId: Long,
+    ): PendingIntent = PendingIntent.getService(
+        context,
+        requestCode,
+        Intent(context, RingtoneService::class.java)
+            .setAction(action)
+            .putExtra(RingtoneService.EXTRA_ALARM_ID, alarmId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
