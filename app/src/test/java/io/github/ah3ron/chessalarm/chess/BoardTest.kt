@@ -1,7 +1,6 @@
 package io.github.ah3ron.chessalarm.chess
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,16 +27,15 @@ class BoardTest {
     fun `kiwipete allows castling for both sides`() {
         val board = Board.fromFen(kiwipeteFen)
         val castleMoves = board.legalMoves().filter { it.isCastle }
-        assertEquals(listOf("e1g1", "e1c1"), castleMoves.map { it.uci() }.sorted())
+        assertEquals(listOf("e1c1", "e1g1"), castleMoves.map { it.uci() }.sorted())
     }
 
     @Test
     fun `castling rights are lost after king moves`() {
         val board = Board.fromFen(kiwipeteFen)
         board.makeMove(board.findUciMove("e1f1")!!)
-        val fen = board.toFen()
-        assertFalse("White castling rights must be gone: $fen", fen.contains("K"))
-        assertTrue(fen.contains("q"))
+        // Only the rights field changes; white loses both, black keeps both.
+        assertEquals("kq", board.toFen().split(" ")[3])
     }
 
     @Test
