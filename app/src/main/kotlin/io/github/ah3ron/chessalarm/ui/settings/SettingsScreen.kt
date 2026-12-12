@@ -322,6 +322,14 @@ fun SettingsScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)),
+                            )
+                        }
+                    }) { Text("GitHub") }
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text =
                             "Credits\n" +
@@ -362,3 +370,5 @@ private fun SettingSwitchRow(
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
+
+private const val GITHUB_URL = "https://github.com/Ah3ron/chess-alarm"
