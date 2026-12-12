@@ -115,7 +115,7 @@ fun RingScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(36.dp))
             Text(
                 text = timeText,
                 style =
@@ -218,8 +218,10 @@ fun RingScreen(
                                     Modifier
                                         .fillMaxWidth()
                                         .weight(1f)
-                                        .padding(top = 10.dp),
-                                contentAlignment = Alignment.Center,
+                                        .padding(top = 12.dp),
+                                // Hug the text block: the spare vertical space
+                                // goes below the board, not between text and board.
+                                contentAlignment = Alignment.TopCenter,
                             ) {
                                 val boardSide = minOf(maxWidth, maxHeight)
                                 ChessBoard(
