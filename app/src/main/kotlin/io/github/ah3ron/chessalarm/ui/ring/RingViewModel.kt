@@ -63,6 +63,7 @@ class RingViewModel(
     private val totalPuzzles = puzzleCount.coerceIn(1, MAX_PUZZLES)
 
     private val usedIds = mutableSetOf<String>()
+    private val moveSound = MoveSoundPlayer()
     private var board: Board? = null
     private var expectedMoves: List<String> = emptyList()
     private var expectedIndex = 0
@@ -217,6 +218,7 @@ class RingViewModel(
     }
 
     private fun applyMove(move: Move) {
+        moveSound.play()
         val currentBoard = board ?: return
         val undo = currentBoard.makeMove(move)
         val anim =
@@ -310,6 +312,7 @@ class RingViewModel(
 
     override fun onCleared() {
         transitionJob?.cancel()
+        moveSound.release()
         super.onCleared()
     }
 
