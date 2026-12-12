@@ -299,9 +299,11 @@ fun ChessBoard(
         val squareDp = with(density) { squarePx.toDp() }
 
         Box(
-            Modifier.graphicsLayer {
-                translationX = shake.value * 8.dp.toPx()
-            },
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    translationX = shake.value * 8.dp.toPx()
+                },
         ) {
             // ---- Squares, highlights, dots, coordinates ----
             Canvas(modifier = Modifier.matchParentSize()) {
