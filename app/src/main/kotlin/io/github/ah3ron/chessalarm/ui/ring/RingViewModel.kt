@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Drives the ringing session: draws puzzles from the bundled set, validates
@@ -79,12 +78,11 @@ class RingViewModel(
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
-            val first = drawPuzzle()
-            if (first == null) {
-                // Asset missing or empty: never trap the user in the alarm.
+            val first = runCatching { drawPuzzle() }.getOrNull()
+            if (first == null || !startPuzzle(first)) {
+                // Asset missing, empty or broken: never trap the user in the
+                // alarm with a screen that can never be dismissed.
                 _state.update { it.copy(loaded = true, finished = true, heading = "Ready") }
-            } else {
-                withContext(Dispatchers.Main) { startPuzzle(first) }
             }
         }
     }
@@ -186,7 +184,7 @@ class RingViewModel(
             return
         }
 
-        val expectedUci = expectedMoves[expectedIndex]
+        val expectedUci = expectedMoves.getOrNull(expectedIndex) ?: return
         val expectedPromotion = if (expectedUci.length == 5) PieceType.fromLetter(expectedUci[4]) else null
         val chosen =
             if (expectedPromotion != null) {
@@ -258,8 +256,14 @@ class RingViewModel(
             viewModelScope.launch(Dispatchers.Default) {
                 delay(REPLY_DELAY_MS)
                 val currentBoard = board ?: return@launch
-                val replyUci = expectedMoves.getOrNull(expectedIndex) ?: return@launch
-                val reply = currentBoard.findUciMove(replyUci) ?: return@launch
+                val replyUci = expectedMoves.getOrNull(expectedIndex)
+                val reply = replyUci?.let(currentBoard::findUciMove)
+                if (reply == null) {
+                    // Broken puzzle data: fail it instead of stranding the
+                    // solver on "Hold on…" with no way to finish the alarm.
+                    advance(afterSolved = false)
+                    return@launch
+                }
                 expectedIndex++
                 applyMove(reply)
                 _state.update { it.copy(replyPending = false) }
@@ -276,24 +280,28 @@ class RingViewModel(
                 // The alarm ends once the required number of puzzles has been
                 // solved CORRECTLY; failed attempts simply bring a new puzzle.
                 val solvedCount = _state.value.results.count { it }
-                val next = if (solvedCount < totalPuzzles) drawPuzzle() else null
-                if (next == null) {
+                val next = if (solvedCount < totalPuzzles) runCatching { drawPuzzle() }.getOrNull() else null
+                if (next == null || !startPuzzle(next)) {
                     _state.update { it.copy(replyPending = false, finished = true) }
-                } else {
-                    withContext(Dispatchers.Main) { startPuzzle(next) }
                 }
             }
     }
 
-    private fun startPuzzle(puzzle: Puzzle) {
-        val freshBoard = Board.fromFen(puzzle.fen)
+    /** Sets up [puzzle]; returns false when the puzzle data cannot be played. */
+    private fun startPuzzle(puzzle: Puzzle): Boolean {
+        val freshBoard = runCatching { Board.fromFen(puzzle.fen) }.getOrNull()
         // Lichess solutions start with the opponent's blunder; apply it so the
         // user faces the position with the winning side to move.
-        puzzle.solution.firstOrNull()?.let { blunder ->
-            freshBoard.findUciMove(blunder.uci())?.let { freshBoard.makeMove(it) }
-        }
+        val blunder = puzzle.solution.firstOrNull()
+        val blunderMove = if (freshBoard != null && blunder != null) freshBoard.findUciMove(blunder.uci()) else null
+        if (freshBoard == null || blunderMove == null) return false
+        freshBoard.makeMove(blunderMove)
+
+        val solverMoves = puzzle.solution.drop(1).map { it.uci() }
+        if (solverMoves.isEmpty() || freshBoard.findUciMove(solverMoves.first()) == null) return false
+
         board = freshBoard
-        expectedMoves = puzzle.solution.drop(1).map { it.uci() }
+        expectedMoves = solverMoves
         expectedIndex = 0
         moveSeq++
 
@@ -313,6 +321,7 @@ class RingViewModel(
                 subheading = "Mate in ${puzzle.mateIn} · rating ${puzzle.rating}",
             )
         }
+        return true
     }
 
     override fun onCleared() {

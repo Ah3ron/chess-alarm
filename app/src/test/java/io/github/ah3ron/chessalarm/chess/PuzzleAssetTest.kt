@@ -23,6 +23,15 @@ class PuzzleAssetTest {
     }
 
     @Test
+    fun `promotion moves keep their piece`() {
+        val line = loadLines().first { it.split('|')[2].split(' ').any { uci -> uci.length == 5 } }
+        val expected = line.split('|')[2]
+        val puzzle = parsePuzzleLine(line)
+        assertNotNull("Promotion puzzle must parse: $line", puzzle)
+        assertEquals(expected, puzzle!!.solution.joinToString(" ") { it.uci() })
+    }
+
+    @Test
     fun `every puzzle is a valid mate-in-n line`() {
         val lines = loadLines()
         var easy = 0

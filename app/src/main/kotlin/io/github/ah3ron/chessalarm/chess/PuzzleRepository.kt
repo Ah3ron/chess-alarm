@@ -43,29 +43,40 @@ class PuzzleRepository(
         return (if (fresh.isEmpty()) pool else fresh).randomOrNull()
     }
 
-    private fun parseLine(line: String): Puzzle? =
-        runCatching {
-            val parts = line.split('|')
-            if (parts.size != 6) return null
-            val fen = parts[1].replace('_', ' ')
-            val solution =
-                parts[2].split(' ').filter { it.isNotBlank() }.map { uci ->
-                    // Moves are validated against legal moves when applied; here we only
-                    // need squares, so build a marker move and resolve it via the board.
-                    require(uci.length >= 4) { "Bad uci '$uci'" }
-                    Move(Squares.fromName(uci.substring(0, 2)), Squares.fromName(uci.substring(2, 4)))
-                }
-            Puzzle(
-                id = parts[0],
-                fen = fen,
-                solution = solution,
-                rating = parts[3].toInt(),
-                tier = PuzzleTier.fromOrdinal(parts[4].toInt()),
-                mateIn = parts[5].toInt(),
-            )
-        }.getOrNull()
+    private fun parseLine(line: String): Puzzle? = parsePuzzleLine(line)
 
     private companion object {
         const val ASSET_NAME = "puzzles.dat"
     }
 }
+
+/**
+ * Parses one line of the puzzle asset. Kept as a pure function so it can be
+ * unit-tested without an Android [Context].
+ */
+@Suppress("MagicNumber")
+internal fun parsePuzzleLine(line: String): Puzzle? =
+    runCatching {
+        val parts = line.split('|')
+        if (parts.size != 6) return null
+        val fen = parts[1].replace('_', ' ')
+        val solution =
+            parts[2].split(' ').filter { it.isNotBlank() }.map { uci ->
+                require(uci.length == 4 || uci.length == 5) { "Bad uci '$uci'" }
+                // Promotions need their piece to match the legal move later on.
+                val promotion = if (uci.length == 5) PieceType.fromLetter(uci[4]) else null
+                Move(
+                    from = Squares.fromName(uci.substring(0, 2)),
+                    to = Squares.fromName(uci.substring(2, 4)),
+                    promotion = promotion,
+                )
+            }
+        Puzzle(
+            id = parts[0],
+            fen = fen,
+            solution = solution,
+            rating = parts[3].toInt(),
+            tier = PuzzleTier.fromOrdinal(parts[4].toInt()),
+            mateIn = parts[5].toInt(),
+        )
+    }.getOrNull()
