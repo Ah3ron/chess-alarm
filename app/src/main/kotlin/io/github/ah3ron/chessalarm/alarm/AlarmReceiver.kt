@@ -85,6 +85,13 @@ class AlarmReceiver : BroadcastReceiver() {
                         .putExtra(RingtoneService.EXTRA_DIFFICULTY, alarm.difficulty)
                         .putExtra(RingtoneService.EXTRA_PUZZLE_COUNT, alarm.puzzleCount)
                 appContext.startForegroundService(serviceIntent)
+
+                // A one-shot alarm is finished once it has fired; snoozing
+                // revives it explicitly. Repeating alarms keep their next
+                // occurrence, scheduled above.
+                if (alarm.repeatDays == 0) {
+                    container.alarmDao.update(alarm.copy(enabled = false))
+                }
             } finally {
                 pendingResult.finish()
             }

@@ -12,11 +12,12 @@ import io.github.ah3ron.chessalarm.RingActivity
 import io.github.ah3ron.chessalarm.RingtoneService
 
 object AlarmNotification {
-    // v2: the first channel was created with IMPORTANCE_HIGH, which made the
-    // ringing notification pop up as a heads-up banner. Importance is fixed
-    // once a channel exists, so ringing notifications moved to a quieter one.
-    const val CHANNEL_ID = "alarms_v2"
-    const val LEGACY_CHANNEL_ID = "alarms"
+    // v3: importance must stay IMPORTANCE_HIGH - the system only launches the
+    // full-screen intent (RingActivity) from a high-importance channel. The
+    // previous "alarms_v2" channel was DEFAULT, which silently broke it.
+    // Deleting and recreating a channel is the only way to change importance.
+    const val CHANNEL_ID = "alarms_v3"
+    private val LEGACY_CHANNEL_IDS = listOf("alarms", "alarms_v2")
     const val RINGING_NOTIFICATION_ID = 1001
 
     private const val REQUEST_FULL_SCREEN = 3001
@@ -38,15 +39,16 @@ object AlarmNotification {
 
     fun createChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        // Drop the old loud channel so it disappears from system settings.
-        manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
+        // Drop channels left over from earlier versions so they disappear from
+        // system settings.
+        LEGACY_CHANNEL_IDS.forEach(manager::deleteNotificationChannel)
         val channel =
             NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.notification_channel_alarms),
-                // The ring screen and the service make noise themselves; the
-                // notification must stay quiet in the background tray.
-                NotificationManager.IMPORTANCE_DEFAULT,
+                // Full-screen intents only launch from high-importance
+                // channels; the service keeps the channel itself silent.
+                NotificationManager.IMPORTANCE_HIGH,
             ).apply {
                 description = context.getString(R.string.notification_channel_alarms_description)
                 // The ringtone service plays sound and vibrates itself; a channel
