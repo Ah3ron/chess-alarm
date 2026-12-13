@@ -122,7 +122,9 @@ class RingtoneService : Service() {
         wakeLock =
             getSystemService(PowerManager::class.java)
                 ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
-                ?.apply { acquire(TimeUnit.MINUTES.toMillis(5)) }
+                // Held until the alarm is dismissed: the ringtone must not
+                // stop when the device wants to sleep mid-ring.
+                ?.apply { acquire() }
 
         startSound(ringtoneId)
         if (vibrate) startVibration()
@@ -153,7 +155,8 @@ class RingtoneService : Service() {
                         setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                     }
                     isLooping = true
-                    val startVolume = if (ramp) RAMP_START_VOLUME else target
+                    // Never start louder than the requested volume.
+                    val startVolume = if (ramp) minOf(RAMP_START_VOLUME, target) else target
                     setVolume(startVolume, startVolume)
                     prepare()
                     start()
