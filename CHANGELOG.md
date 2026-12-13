@@ -3,6 +3,17 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] - 2026-12-14
+
+### Fixed
+
+- The full-screen alarm screen opens again: the ringing notification lived on a channel whose importance was too low for Android to launch full-screen intents, so only the silent notification appeared. The channel moves to `alarms_v3` with high importance and the old ones are deleted.
+- Puzzle promotions are now played as written: the promotion piece was dropped when the puzzle asset was parsed, breaking the 33 promotion puzzles in the bundled set.
+- The ringing screen can no longer get stuck or crash on malformed puzzle data: a puzzle that cannot be set up fails and the session moves on, and a missing opponent reply no longer leaves the screen waiting forever.
+- One-shot alarms stay off after they fire instead of ringing again after a reboot; snoozing re-enables them.
+- The ringtone keeps playing for the whole alarm instead of going silent once the device dozes five minutes in, and the gradual volume ramp no longer starts louder than the configured volume.
+- Settings → About credits name the music that is actually bundled.
+
 ## [0.4.0] - 2026-12-12
 
 ### Changed
