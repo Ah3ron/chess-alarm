@@ -50,23 +50,12 @@ class AlarmScheduler(
 
     fun cancel(alarmId: Long) {
         alarmManager.cancel(firePendingIntent(alarmId))
-        alarmManager.cancel(snoozePendingIntent(alarmId))
     }
 
     fun firePendingIntent(alarmId: Long): PendingIntent =
         PendingIntent.getBroadcast(
             context,
             alarmId.toInt(),
-            Intent(context, AlarmReceiver::class.java)
-                .setAction(AlarmReceiver.ACTION_FIRE)
-                .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-
-    private fun snoozePendingIntent(alarmId: Long): PendingIntent =
-        PendingIntent.getBroadcast(
-            context,
-            (alarmId.toInt() + SNOOZE_REQUEST_OFFSET),
             Intent(context, AlarmReceiver::class.java)
                 .setAction(AlarmReceiver.ACTION_FIRE)
                 .putExtra(AlarmReceiver.EXTRA_ALARM_ID, alarmId),
@@ -80,9 +69,4 @@ class AlarmScheduler(
             Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-
-    private companion object {
-        /** Keeps snooze request codes away from regular alarm codes. */
-        const val SNOOZE_REQUEST_OFFSET = 100_000
-    }
 }
