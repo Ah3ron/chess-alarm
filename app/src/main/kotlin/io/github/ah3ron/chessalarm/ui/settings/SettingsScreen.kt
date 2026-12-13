@@ -351,9 +351,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                         text =
                             "Credits\n" +
                                 "• Chess puzzles: Lichess puzzle database (CC0)\n" +
-                                "• Piece set: RhosGFX (CC0)\n" +
-                                "• Music: Kimiko Ishizaka — Open Goldberg Variations " +
-                                "& Open Well-Tempered Clavier (CC0)",
+                                "• Pieces & boards: RhosGFX (CC0)\n" +
+                                "• Music: Offenbach, Vivaldi, Grieg, Tchaikovsky, Chopin, " +
+                                "Bizet, Verdi and R. Strauss (public domain / CC BY / CC BY-SA)",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
