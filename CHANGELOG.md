@@ -3,6 +3,26 @@
 All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0] - 2026-12-14
+
+### Changed
+
+- Alarm difficulty is picked by puzzle Elo range (under 1200, 1200–1600, 1600–2000, 2000+) instead of the Easy/Medium/Hard tiers, and puzzles are filtered by their exact rating.
+- Ringtone preview is a play/stop toggle that shows which ringtone is playing, stops on its own when the excerpt ends, and uses the alarm volume so it sounds like the real alarm.
+- The bundled puzzle pool grows from 1,200 to 6,000 curated mate puzzles, including about 1,000 in the 2000+ Elo range (up from 31), so hard alarms stop repeating the same few positions.
+- Alarm list shows the next alarm countdown, keeps enabled alarms above disabled ones, dims disabled cards, splits the subtitle into two lines, offers Undo after deleting, and gives the empty state a Create alarm button.
+- Alarm editor pins Save to a bottom bar, moves Delete to the top bar behind a confirmation dialog, makes whole ringtone rows selectable with a tonal preview button, and adds Weekdays / Weekend / Every day / Clear repeat presets.
+- Settings show allowed/not-allowed icons on permission cards, and the Chess board section uses the shared header style.
+- Ringing screen: clock digits no longer clip, the board no longer recomposes every second, short screens get a compact layout, puzzle history is capped with a "+N" counter, the Dismiss button says how many puzzles remain, and auto-dismiss waits 2.5 seconds.
+
+### Fixed
+
+- The puzzle history row aligns its pending dots and "+N" counter with the solved and failed icons instead of sitting higher.
+
+### Removed
+
+- The bundled puzzle asset drops the legacy three-tier column; difficulty now comes from the puzzle rating alone. The generator no longer writes a tier.
+
 ## [0.5.0] - 2026-12-14
 
 ### Fixed
