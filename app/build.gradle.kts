@@ -35,6 +35,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs next to a release build so changes can be compared
+            // on-device without wiping the release app's alarms.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
