@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AlarmDao {
-    @Query("SELECT * FROM alarms ORDER BY hour, minute")
+    // Enabled alarms first, then by time: disabled ones never outrank the next ring.
+    @Query("SELECT * FROM alarms ORDER BY enabled DESC, hour, minute")
     fun observeAll(): Flow<List<AlarmEntity>>
 
     @Query("SELECT * FROM alarms WHERE id = :id")

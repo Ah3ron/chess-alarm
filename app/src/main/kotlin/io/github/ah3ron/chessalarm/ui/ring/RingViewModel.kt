@@ -11,7 +11,7 @@ import io.github.ah3ron.chessalarm.chess.Move
 import io.github.ah3ron.chessalarm.chess.Piece
 import io.github.ah3ron.chessalarm.chess.PieceType
 import io.github.ah3ron.chessalarm.chess.Puzzle
-import io.github.ah3ron.chessalarm.chess.PuzzleTier
+import io.github.ah3ron.chessalarm.chess.PuzzleDifficulty
 import io.github.ah3ron.chessalarm.chess.Side
 import io.github.ah3ron.chessalarm.chess.Squares
 import io.github.ah3ron.chessalarm.data.AppSettings
@@ -59,7 +59,7 @@ class RingViewModel(
     private val puzzleRepository = ChessAlarmApp.container(application).puzzleRepository
     private val settingsRepository = ChessAlarmApp.container(application).settingsRepository
     private val moveSound = MoveSoundPlayer(application)
-    private val tier = PuzzleTier.fromOrdinal(difficultyOrdinal)
+    private val difficulty = PuzzleDifficulty.fromOrdinal(difficultyOrdinal)
     private val totalPuzzles = puzzleCount.coerceIn(1, MAX_PUZZLES)
 
     private val usedIds = mutableSetOf<String>()
@@ -89,10 +89,10 @@ class RingViewModel(
 
     /** Draws a random puzzle not used in this session yet; resets the pool if it runs dry. */
     private fun drawPuzzle(): Puzzle? {
-        var next = puzzleRepository.randomPuzzle(tier, usedIds)
+        var next = puzzleRepository.randomPuzzle(difficulty, usedIds)
         if (next == null) {
             usedIds.clear()
-            next = puzzleRepository.randomPuzzle(tier, usedIds)
+            next = puzzleRepository.randomPuzzle(difficulty, usedIds)
         }
         next?.let { usedIds.add(it.id) }
         return next

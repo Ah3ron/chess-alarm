@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -36,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,9 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.ah3ron.chessalarm.R
@@ -58,6 +57,8 @@ import io.github.ah3ron.chessalarm.data.BoardTheme
 import io.github.ah3ron.chessalarm.data.PieceSet
 import io.github.ah3ron.chessalarm.data.ThemeMode
 import io.github.ah3ron.chessalarm.ui.components.ChessBoard
+import io.github.ah3ron.chessalarm.ui.components.RefreshOnResume
+import io.github.ah3ron.chessalarm.ui.components.SectionHeader
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -80,15 +81,7 @@ fun SettingsScreen(onBack: () -> Unit) {
         ignoringBatteryOptimizations = powerManager.isIgnoringBatteryOptimizations(context.packageName)
         canUseFullScreenIntent = AlarmNotification.canUseFullScreenIntent(context)
     }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer =
-            LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) refreshSystemState()
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    RefreshOnResume { refreshSystemState() }
 
     Scaffold(
         topBar = {
@@ -112,7 +105,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // ---- Theme ----
-            Text("Theme", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            SectionHeader("Theme")
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->
                     SegmentedButton(
@@ -126,7 +119,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
 
             // ---- Sound ----
-            Text("Sound", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            SectionHeader("Sound")
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Alarm volume", style = MaterialTheme.typography.titleMedium)
@@ -162,12 +155,7 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            // ---- Chess board ----
-            Text(
-                "Chess board",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            SectionHeader("Chess board")
             val previewPieces =
                 remember {
                     val board = Board.fromFen("r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 1")
@@ -251,85 +239,63 @@ fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
 
-            // ---- Reliability ----
-            Text("Reliability", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            SectionHeader("Reliability")
 
             val exactGranted = viewModel.canScheduleExact()
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Exact alarms", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text =
-                            if (exactGranted) {
-                                "Allowed. Alarms will ring exactly at the set time."
-                            } else {
-                                "Not allowed. Alarms may be delayed by a few minutes."
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
+            PermissionCard(
+                title = "Exact alarms",
+                description =
+                    if (exactGranted) {
+                        "Allowed. Alarms will ring exactly at the set time."
+                    } else {
+                        "Not allowed. Alarms may be delayed by a few minutes."
+                    },
+                granted = exactGranted,
+                actionLabel = if (exactGranted) null else "Allow exact alarms",
+                onAction = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.parse("package:${context.packageName}"),
+                        ),
                     )
-                    if (!exactGranted) {
-                        TextButton(onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                    Uri.parse("package:${context.packageName}"),
-                                ),
-                            )
-                        }) { Text("Allow exact alarms") }
-                    }
-                }
-            }
-
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Full-screen alarm screen", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text =
-                            if (canUseFullScreenIntent) {
-                                "Allowed. The ringing screen opens by itself, even over the lock screen."
-                            } else {
-                                "Not allowed. Incoming alarms show only a notification you have to tap."
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
+                },
+            )
+            PermissionCard(
+                title = "Full-screen alarm screen",
+                description =
+                    if (canUseFullScreenIntent) {
+                        "Allowed. The ringing screen opens by itself, even over the lock screen."
+                    } else {
+                        "Not allowed. Incoming alarms show only a notification you have to tap."
+                    },
+                granted = canUseFullScreenIntent,
+                actionLabel = if (canUseFullScreenIntent) null else "Allow full-screen",
+                onAction = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            Uri.parse("package:${context.packageName}"),
+                        ),
                     )
-                    if (!canUseFullScreenIntent) {
-                        TextButton(onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                    Uri.parse("package:${context.packageName}"),
-                                ),
-                            )
-                        }) { Text("Allow full-screen") }
-                    }
-                }
-            }
+                },
+            )
+            PermissionCard(
+                title = "Battery optimization",
+                description =
+                    if (ignoringBatteryOptimizations) {
+                        "Unrestricted. The app can fire alarms in the background."
+                    } else {
+                        "Optimized. Some aggressive battery savers may delay alarms."
+                    },
+                granted = ignoringBatteryOptimizations,
+                actionLabel = if (ignoringBatteryOptimizations) null else "Battery settings",
+                onAction = {
+                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                },
+            )
 
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Battery optimization", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text =
-                            if (ignoringBatteryOptimizations) {
-                                "Unrestricted. The app can fire alarms in the background."
-                            } else {
-                                "Optimized. Some aggressive battery savers may delay alarms."
-                            },
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    if (!ignoringBatteryOptimizations) {
-                        TextButton(onClick = {
-                            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                        }) { Text("Battery settings") }
-                    }
-                }
-            }
-
-            // ---- About ----
-            Text("About", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            SectionHeader("About")
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(context.getString(R.string.app_name), style = MaterialTheme.typography.titleMedium)
@@ -357,6 +323,34 @@ fun SettingsScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionCard(
+    title: String,
+    description: String,
+    granted: Boolean,
+    actionLabel: String?,
+    onAction: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = if (granted) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
+                    contentDescription = if (granted) "Allowed" else "Not allowed",
+                    tint = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(description, style = MaterialTheme.typography.bodyMedium)
+            if (actionLabel != null) {
+                TextButton(onClick = onAction) { Text(actionLabel) }
             }
         }
     }

@@ -19,7 +19,16 @@ class PuzzleAssetTest {
     @Test
     fun `asset contains a meaningful number of puzzles`() {
         val lines = loadLines()
-        assertTrue("Expected at least 900 puzzles, got ${lines.size}", lines.size >= 900)
+        assertTrue("Expected at least 6000 puzzles, got ${lines.size}", lines.size >= 6000)
+    }
+
+    @Test
+    fun `every Elo band has puzzles`() {
+        val ratings = loadLines().map { it.split('|')[3].toInt() }
+        PuzzleDifficulty.entries.forEach { band ->
+            val count = ratings.count(band::contains)
+            assertTrue("Elo band ${band.label} has no puzzles", count > 0)
+        }
     }
 
     @Test
@@ -34,45 +43,21 @@ class PuzzleAssetTest {
     @Test
     fun `every puzzle is a valid mate-in-n line`() {
         val lines = loadLines()
-        var easy = 0
-        var medium = 0
-        var hard = 0
         for (line in lines) {
             val fields = line.split('|')
-            assertEquals("Line must have 6 fields: $line", 6, fields.size)
+            assertEquals("Line must have 5 fields: $line", 5, fields.size)
             val id = fields[0]
             val fenField = fields[1]
             val movesField = fields[2]
             val ratingField = fields[3]
-            val tierField = fields[4]
-            val mateField = fields[5]
+            val mateField = fields[4]
             assertTrue("Puzzle id must not be blank", id.isNotBlank())
 
             val mateIn = mateField.toInt()
             assertTrue("mateIn must be 1..3: $line", mateIn in 1..3)
 
             val rating = ratingField.toInt()
-            val tier = tierField.toInt()
-            when (tier) {
-                0 -> {
-                    assertTrue("Easy rating $rating must be < 1200", rating < 1200)
-                    easy++
-                }
-
-                1 -> {
-                    assertTrue("Medium rating $rating must be 1200..1799", rating in 1200..1799)
-                    medium++
-                }
-
-                2 -> {
-                    assertTrue("Hard rating $rating must be >= 1800", rating >= 1800)
-                    hard++
-                }
-
-                else -> {
-                    throw AssertionError("Unknown tier $tier in $line")
-                }
-            }
+            assertTrue("Rating $rating must be positive", rating > 0)
 
             // Lichess semantics: first move is the opponent's blunder, then the
             // solver's alternating line ending in mate. Length is always 2 * mateIn.
@@ -91,6 +76,5 @@ class PuzzleAssetTest {
             }
             assertTrue("Final position must be checkmate: $line", board.isCheckmate())
         }
-        assertTrue("Every tier must be present", easy > 0 && medium > 0 && hard > 0)
     }
 }

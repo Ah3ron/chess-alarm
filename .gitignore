@@ -12,3 +12,6 @@ app/build
 
 # Kotlin language server
 kls_database.db
+
+# Python caches
+__pycache__/

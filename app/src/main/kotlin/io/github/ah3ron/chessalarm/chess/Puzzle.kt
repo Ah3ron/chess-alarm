@@ -1,16 +1,23 @@
 package io.github.ah3ron.chessalarm.chess
 
-/** Difficulty tiers of the bundled puzzle set, derived from Lichess ratings. */
-enum class PuzzleTier(
+/** Puzzle rating bands offered when creating an alarm (Lichess Elo). */
+@Suppress("MagicNumber")
+enum class PuzzleDifficulty(
     val label: String,
+    val minRating: Int,
+    val maxRating: Int,
 ) {
-    EASY("Easy"),
-    MEDIUM("Medium"),
-    HARD("Hard"),
+    UNDER_1200("Under 1200", 0, 1200),
+    RATING_1200_1600("1200–1600", 1200, 1600),
+    RATING_1600_2000("1600–2000", 1600, 2000),
+    RATING_2000_PLUS("2000+", 2000, Int.MAX_VALUE),
     ;
 
+    /** Whether a puzzle with [rating] belongs to this band. */
+    fun contains(rating: Int): Boolean = rating >= minRating && rating < maxRating
+
     companion object {
-        fun fromOrdinal(ordinal: Int): PuzzleTier = entries.getOrElse(ordinal) { EASY }
+        fun fromOrdinal(ordinal: Int): PuzzleDifficulty = entries.getOrElse(ordinal) { UNDER_1200 }
     }
 }
 
@@ -25,7 +32,6 @@ data class Puzzle(
     val fen: String,
     val solution: List<Move>,
     val rating: Int,
-    val tier: PuzzleTier,
     val mateIn: Int,
 ) {
     /** Number of moves the solver has to find. */

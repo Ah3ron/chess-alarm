@@ -17,7 +17,6 @@ object AlarmNotification {
     // previous "alarms_v2" channel was DEFAULT, which silently broke it.
     // Deleting and recreating a channel is the only way to change importance.
     const val CHANNEL_ID = "alarms_v3"
-    private val LEGACY_CHANNEL_IDS = listOf("alarms", "alarms_v2")
     const val RINGING_NOTIFICATION_ID = 1001
 
     private const val REQUEST_FULL_SCREEN = 3001
@@ -39,9 +38,6 @@ object AlarmNotification {
 
     fun createChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
-        // Drop channels left over from earlier versions so they disappear from
-        // system settings.
-        LEGACY_CHANNEL_IDS.forEach(manager::deleteNotificationChannel)
         val channel =
             NotificationChannel(
                 CHANNEL_ID,

@@ -54,6 +54,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,18 +87,6 @@ fun RingScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
 
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1_000)
-            nowMs = System.currentTimeMillis()
-        }
-    }
-    val timeText =
-        remember(nowMs) {
-            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMs))
-        }
-
     // When every puzzle is done the screen closes itself after a short pause,
     // so the "finished" state is still visible before the alarm dismisses.
     LaunchedEffect(state.finished) {
@@ -118,6 +112,10 @@ fun RingScreen(
     )
 
     val scheme = MaterialTheme.colorScheme
+    // Short screens lose the app label and a smaller clock so the board keeps room.
+    val compact = LocalConfiguration.current.screenHeightDp < 700
+    val solvedCount = state.results.count { it }
+    val progress = if (state.finished) 1f else solvedCount / state.totalPuzzles.toFloat()
     // Surface (not a plain Box) so LocalContentColor resolves to onSurface;
     // otherwise uncolored texts fall back to black and vanish on the dark
     // ringing background.
@@ -141,20 +139,8 @@ fun RingScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(36.dp))
-            Text(
-                text = timeText,
-                style =
-                    MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 72.sp,
-                        fontWeight = FontWeight.Bold,
-                    ),
-            )
-            Text(
-                text = "Chess Alarm",
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurface.copy(alpha = 0.8f),
-            )
+            Spacer(Modifier.height(if (compact) 12.dp else 36.dp))
+            AlarmClock(compact = compact)
             Spacer(Modifier.height(12.dp))
             Text(
                 text = progressLabel(state),
@@ -162,17 +148,14 @@ fun RingScreen(
                 color = scheme.onSurface.copy(alpha = 0.9f),
             )
             LinearProgressIndicator(
-                progress = {
-                    if (state.finished) {
-                        1f
-                    } else {
-                        state.results.count { it } / state.totalPuzzles.toFloat()
-                    }
-                },
+                progress = { progress },
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp),
+                        .padding(top = 6.dp)
+                        .semantics {
+                            progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f)
+                        },
             )
             PuzzleHistoryRow(results = state.results, total = state.totalPuzzles)
 
@@ -269,9 +252,54 @@ fun RingScreen(
                     enabled = state.finished,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(if (state.finished) "Dismiss" else "Solve to dismiss")
+                    val remaining = (state.totalPuzzles - solvedCount).coerceAtLeast(0)
+                    Text(
+                        when {
+                            state.finished -> "Dismiss"
+                            remaining <= 1 -> "Solve 1 more"
+                            else -> "Solve $remaining more"
+                        },
+                    )
                 }
             }
+        }
+    }
+}
+
+/** Big clock with its own minute-aligned ticker, so only this block recomposes. */
+@Composable
+private fun AlarmClock(compact: Boolean) {
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            nowMs = now
+            delay(MINUTE_MS - now % MINUTE_MS)
+        }
+    }
+    val timeText =
+        remember(nowMs) {
+            SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(nowMs))
+        }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clearAndSetSemantics { contentDescription = "Alarm at $timeText" },
+    ) {
+        Text(
+            text = timeText,
+            style =
+                MaterialTheme.typography.displayLarge.copy(
+                    fontSize = if (compact) 56.sp else 72.sp,
+                    lineHeight = if (compact) 62.sp else 80.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+        )
+        if (!compact) {
+            Text(
+                text = "Chess Alarm",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+            )
         }
     }
 }
@@ -293,7 +321,7 @@ private fun hintLabel(state: RingViewModel.UiState): String =
     when {
         state.errorSquares.isNotEmpty() -> "Not that move — next puzzle"
         state.replyPending -> "Hold on…"
-        else -> "Tap a piece, then its destination"
+        else -> "Tap or drag a piece to move"
     }
 
 /** Full "session over" state: a big check plus a short summary. */
@@ -403,10 +431,21 @@ private fun PuzzleHistoryRow(
         modifier = Modifier.padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
+        // A wrong move adds an attempt, so a frustrated solver can pile up
+        // dozens of results. Show the newest ones plus a counter.
         val slots = maxOf(results.size, total)
-        repeat(slots) { index ->
-            when (results.getOrNull(index)) {
+        val hidden = (slots - MAX_HISTORY).coerceAtLeast(0)
+        if (hidden > 0) {
+            Text(
+                text = "+$hidden",
+                style = MaterialTheme.typography.labelSmall,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        repeat(slots - hidden) { index ->
+            when (results.getOrNull(hidden + index)) {
                 true -> {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
@@ -460,7 +499,9 @@ private fun PulsingGlow(glowAlpha: Float) {
 }
 
 private const val SNOOZE_MINUTES = 10
-private const val AUTO_DISMISS_DELAY_MS = 1_600L
+private const val AUTO_DISMISS_DELAY_MS = 2_500L
+private const val MAX_HISTORY = 8
+private const val MINUTE_MS = 60_000L
 
 /** Green of a solved-puzzle check; not part of the Material scheme. */
 private val SOLVED_TINT = Color(0xFF4CAF50)

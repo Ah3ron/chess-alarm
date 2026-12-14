@@ -1,6 +1,7 @@
 package io.github.ah3ron.chessalarm.ui
 
 import android.app.Application
+import android.media.AudioAttributes
 import android.media.MediaPlayer
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
@@ -9,10 +10,14 @@ import androidx.lifecycle.viewModelScope
 import io.github.ah3ron.chessalarm.ChessAlarmApp
 import io.github.ah3ron.chessalarm.data.AlarmEntity
 import io.github.ah3ron.chessalarm.data.RingtoneCatalog
+import io.github.ah3ron.chessalarm.data.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -44,6 +49,16 @@ class EditAlarmViewModel(
 
     private val _draft = MutableStateFlow<EditAlarmDraft?>(null)
     val draft: StateFlow<EditAlarmDraft?> = _draft.asStateFlow()
+
+    private val _previewingId = MutableStateFlow<String?>(null)
+
+    /** Ringtone id currently being previewed, or null when silent. */
+    val previewingId: StateFlow<String?> = _previewingId.asStateFlow()
+
+    private val alarmVolume =
+        container.settingsRepository.settings
+            .map { it.alarmVolume }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.DEFAULT_ALARM_VOLUME)
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -126,25 +141,39 @@ class EditAlarmViewModel(
         }
     }
 
-    /** Removes the alarm and cancels its system alarm, then calls [onDone]. */
-    fun delete(onDone: () -> Unit) {
-        if (alarmId == -1L) {
-            onDone()
+    /** Starts a preview of [ringtoneId], or stops it when that ringtone is already playing. */
+    fun togglePreview(ringtoneId: String) {
+        val wasPlaying = _previewingId.value == ringtoneId
+        stopPreview()
+        if (wasPlaying) return
+
+        val resId = RingtoneCatalog.byIdOrDefault(ringtoneId).resId
+        val player = MediaPlayer()
+        val started =
+            runCatching {
+                player.setAudioAttributes(
+                    AudioAttributes
+                        .Builder()
+                        // Preview through the alarm stream so it sounds like the
+                        // real alarm even when media volume is down.
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                )
+                getApplication<Application>().resources.openRawResourceFd(resId).use { afd ->
+                    player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                }
+                player.setVolume(alarmVolume.value, alarmVolume.value)
+                player.setOnCompletionListener { stopPreview() }
+                player.prepare()
+                player.start()
+            }.isSuccess
+        if (!started) {
+            runCatching { player.release() }
             return
         }
-        viewModelScope.launch(Dispatchers.IO) {
-            container.alarmDao.deleteById(alarmId)
-            container.alarmScheduler.cancel(alarmId)
-            withContext(Dispatchers.Main) { onDone() }
-        }
-    }
-
-    /** Starts a short preview of the ringtone with [ringtoneId]. */
-    fun preview(ringtoneId: String) {
-        stopPreview()
-        val resId = RingtoneCatalog.byIdOrDefault(ringtoneId).resId
-        previewPlayer = MediaPlayer.create(getApplication(), resId)
-        previewPlayer?.start()
+        previewPlayer = player
+        _previewingId.value = ringtoneId
     }
 
     /** Stops and releases the preview player, if any. */
@@ -154,6 +183,7 @@ class EditAlarmViewModel(
             player.release()
         }
         previewPlayer = null
+        _previewingId.value = null
     }
 
     override fun onCleared() {

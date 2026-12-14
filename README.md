@@ -8,7 +8,7 @@ When the alarm rings, you get a real mate-in-1/2/3 position — solve it (or all
 
 ## Features
 
-- **Puzzle-dismiss alarms** — 1–5 bundled Lichess puzzles per alarm, difficulty tiers Easy (<1200), Medium (1200–1799) and Hard (≥1800).
+- **Puzzle-dismiss alarms** — 1–5 bundled Lichess puzzles per alarm, chosen from the puzzle Elo range you pick (under 1200, 1200–1600, 1600–2000, 2000+).
 - **A real chess engine, no dependencies** — move generation, castling, en passant and promotion are implemented from scratch in Kotlin, so the whole app stays small and fast.
 - **Always fires on time** — exact alarms via `AlarmManager.setAlarmClock` with a re-scheduling safety net on boot, time/timezone changes and app updates.
 - **Full-screen ringing experience** — full-screen intent, alarm-category notification, looping classical music and vibration.
@@ -18,11 +18,11 @@ When the alarm rings, you get a real mate-in-1/2/3 position — solve it (or all
 
 ## How it works
 
-1. Create an alarm: time, repeat days, difficulty, number of puzzles, ringtone, vibration.
+1. Create an alarm: time, repeat days, difficulty (Elo range), number of puzzles, ringtone, vibration.
 2. At the set time a full-screen alarm starts: the first move of a Lichess mate puzzle (the blunder) is played for you; you must find the winning line ending in mate.
 3. Solve all puzzles → **Dismiss** unlocks. Or press **Snooze** (10 minutes) if you must.
 
-The puzzle database (1200 curated mate puzzles) is bundled in the APK — the app works fully offline.
+The puzzle database (6000 curated mate puzzles) is bundled in the APK — the app works fully offline.
 
 ## Building
 

@@ -2,7 +2,7 @@ package io.github.ah3ron.chessalarm.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import io.github.ah3ron.chessalarm.chess.PuzzleTier
+import io.github.ah3ron.chessalarm.chess.PuzzleDifficulty
 
 /**
  * A single alarm.
@@ -16,7 +16,8 @@ data class AlarmEntity(
     val minute: Int,
     val enabled: Boolean = true,
     val repeatDays: Int = 0,
-    val difficulty: Int = PuzzleTier.EASY.ordinal,
+    /** Ordinal of the [PuzzleDifficulty] band, defaulting to Under 1200. */
+    val difficulty: Int = PuzzleDifficulty.UNDER_1200.ordinal,
     val puzzleCount: Int = 1,
     val ringtoneId: String = RingtoneCatalog.default.id,
     val vibrate: Boolean = true,
